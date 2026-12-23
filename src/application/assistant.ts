@@ -40,6 +40,7 @@ export const TOOLS: Record<string, string> = {
   set_text: '{"text"} - replace the whole active tab',
   replace_selection: '{"text"} - replace the selected text; only when the state shows Selected',
   insert_text: '{"text"} - insert new text at the cursor',
+  proofread: '{} - correct spelling and grammar of the selection, or the whole tab. Always use this to fix or correct text',
   translate: '{"to"} - REPLACE the selection, or the whole tab, with its translation; to is a language code such as uk, en, de',
   translate_below: '{"to"} - keep the original and add its translation underneath; use this when the user wants both languages or says "below"',
   append_text: '{"text"} - add text on a new line at the end of the active tab',

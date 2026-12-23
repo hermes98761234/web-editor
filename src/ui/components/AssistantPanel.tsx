@@ -43,7 +43,7 @@ export function AssistantPanel({ assistant: ai, onCopy, onInsert, onClose }: Ass
       // run directly: downloading a language pack is only allowed right after a key press or click
       ai.direct(text, { name: 'translate', args: argument ? { to: argument } : {} });
     } else if (command === '/fix') {
-      ai.send('Read the text, correct its spelling and grammar without changing the meaning, and write the corrected text back with set_text (replace_selection if text is selected).', text);
+      ai.direct(text, { name: 'proofread', args: {} });
     } else if (command === '/summarize') ai.send('Read the text and tell me a short summary of it. Do not change it.', text);
     else if (text.startsWith('/')) ai.note(t('Unknown command: {0}', command));
     else ai.send(text);

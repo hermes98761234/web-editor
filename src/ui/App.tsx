@@ -18,7 +18,7 @@ import { FindReplaceDialog } from './components/FindReplaceDialog';
 import { PreferencesDialog } from './components/PreferencesDialog';
 import { AboutDialog } from './components/AboutDialog';
 import { TEXT_LIMIT, type Call } from '../application/assistant';
-import { translate } from '../infrastructure/ChromeLanguageModel';
+import { proofread, translate } from '../infrastructure/ChromeLanguageModel';
 import { useAssistant } from './useAssistant';
 import { AssistantPanel } from './components/AssistantPanel';
 import { matchPosition } from './matchPosition';
@@ -375,6 +375,7 @@ export default function App() {
         insert(text('text'));
         break;
       }
+      case 'proofread':
       case 'translate':
       case 'translate_below': {
         editable();
@@ -383,11 +384,13 @@ export default function App() {
         const source = content();
         const tabId = app.getActiveTab().id;
         const part = start === end ? source : source.slice(start, end);
+        if (name === 'proofread' && part.length > TEXT_LIMIT) throw new Error('too long to proofread at once; select a part');
         const to = typeof args.to === 'string' && args.to ? languageCode(args.to) : translateTo;
-        const translated = await translate(part, to, signal);
-        if (app.getActiveTab().id !== tabId || content() !== source) throw new Error('the text changed while translating');
-        if (name === 'translate_below') change(`${source.replace(/\n$/, '')}\n${translated}`);
-        else change(start === end ? translated : source.slice(0, start) + translated + source.slice(end));
+        // keep the text's final newline, which the model's answer does not carry
+        const result = name === 'proofread' ? (await proofread(part, signal)) + (part.endsWith('\n') ? '\n' : '') : await translate(part, to, signal);
+        if (app.getActiveTab().id !== tabId || content() !== source) throw new Error('the text changed while I was working on it');
+        if (name === 'translate_below') change(`${source.replace(/\n$/, '')}\n${result}`);
+        else change(start === end ? result : source.slice(0, start) + result + source.slice(end));
         break;
       }
       case 'append_text':
