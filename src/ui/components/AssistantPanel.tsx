@@ -3,10 +3,12 @@
  * Request box and message log for the AI assistant.
  */
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
 
-export type Message = { from: 'user' | 'ai'; text: string };
+export type Message =
+  | { from: 'user' | 'ai'; text: string }
+  | { from: 'tool'; name: string; args: Record<string, unknown>; result: string; failed: boolean };
 
 interface AssistantPanelProps {
   messages: Message[];
@@ -18,6 +20,11 @@ interface AssistantPanelProps {
 
 export function AssistantPanel(props: AssistantPanelProps) {
   const [request, setRequest] = useState('');
+  const log = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    log.current?.scrollTo(0, log.current.scrollHeight);
+  }, [props.messages, props.busy]);
 
   return (
     <aside className="gedit-assistant" aria-label={t('AI Assistant')}>
@@ -25,9 +32,19 @@ export function AssistantPanel(props: AssistantPanelProps) {
         {t('AI Assistant')}
         <button className="gedit-tab-close" onClick={props.onClose} aria-label={t('Close')}>×</button>
       </div>
-      <div className="gedit-assistant-log" aria-live="polite">
+      <div className="gedit-assistant-log" aria-live="polite" ref={log}>
         {props.messages.length === 0 && <p>{t('Ask for a change, for example: "sort these lines and remove duplicates". Runs on your computer with Chrome built-in AI. Answers can be wrong; Ctrl+Z undoes edits.')}</p>}
-        {props.messages.map((m, i) => <p key={i} className={m.from}>{m.text}</p>)}
+        {props.messages.map((m, i) => m.from === 'tool' ? (
+          <details key={i} className={`gedit-tool-call ${m.failed ? 'failed' : ''}`}>
+            <summary>
+              <code>{m.name}</code> <span>{m.failed ? t('failed') : t('done')}</span>
+            </summary>
+            <div>{t('Arguments')}</div>
+            <pre>{JSON.stringify(m.args, null, 2)}</pre>
+            <div>{t('Result')}</div>
+            <pre>{m.result}</pre>
+          </details>
+        ) : <p key={i} className={m.from}>{m.text}</p>)}
         {props.busy && <p>{props.busy}</p>}
       </div>
       <form

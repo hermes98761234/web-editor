@@ -318,6 +318,38 @@ body {
   font-weight: 600;
 }
 
+.gedit-tool-call {
+  margin: 0 0 8px;
+  border: 1px solid var(--color-gedit-border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  background: var(--color-gedit-surface);
+}
+
+.gedit-tool-call summary {
+  cursor: pointer;
+}
+
+.gedit-tool-call summary span {
+  color: var(--color-gedit-ink-muted);
+}
+
+.gedit-tool-call.failed summary span {
+  color: var(--color-danger);
+}
+
+.gedit-tool-call summary:focus-visible {
+  outline: 2px solid var(--color-gedit-accent);
+}
+
+.gedit-tool-call pre {
+  margin: 2px 0 6px;
+  max-height: 120px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .gedit-assistant-form {
   display: flex;
   gap: 4px;

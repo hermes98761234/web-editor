@@ -364,6 +364,10 @@ export default function App() {
         change(text('text'));
         break;
       case 'replace_selection': editable(); insert(text('text')); break;
+      case 'append_text':
+        editable();
+        change(content() && !content().endsWith('\n') ? `${content()}\n${text('text')}` : content() + text('text'));
+        break;
       case 'replace_all': editable(); replaceAll(text('find'), text('replacement')); break;
       case 'text_tool': {
         editable();
@@ -421,19 +425,24 @@ export default function App() {
   };
 
   const askAssistant = async (request: string) => {
-    const say = (from: Message['from'], message: string) => setMessages((m) => [...m, { from, text: message }]);
+    const say = (from: 'user' | 'ai', message: string) => setMessages((m) => [...m, { from, text: message }]);
+    // each request gets a fresh session, so remind it what was just said and done
+    const history = messages.slice(-8).map((m) => m.from === 'tool'
+      ? `You ran ${m.name} ${JSON.stringify(m.args).slice(0, 300)}${m.failed ? ' (failed)' : ''}`
+      : `${m.from === 'user' ? 'User' : 'You said'}: ${m.text.slice(0, 300)}`).join('\n').slice(-2000);
     say('user', request);
     setBusy(t('Thinking…'));
     const controller = new AbortController();
     abort.current = controller;
     try {
-      // ponytail: a fresh session per request; keep one if follow-up questions need memory
+      // ponytail: memory is a short text recap; keep one session if that proves too little
       const session = await createSession(SYSTEM_PROMPT, controller.signal, (p) => setBusy(t('Downloading the model… {0}%', p)));
       if (!session) {
         say('ai', t('This browser has no built-in AI. It needs Chrome 148 or newer on a computer that can run Gemini Nano.'));
         return;
       }
       try {
+        setBusy(t('Thinking…')); // the download progress also reports 100% for a ready model
         const tab = app.getActiveTab();
         const sent = tab.content;
         const el = editor();
@@ -443,7 +452,9 @@ export default function App() {
           ? 'The active tab is encrypted.'
           : `Active tab: ${sent.length} characters.${selection ? `\nSelected: <document>${selection.slice(0, TEXT_LIMIT)}</document>` : ' Nothing is selected.'}`;
         let checked = false;
-        const reply = await runAssistant(session, `Tabs:\n${tabList}\n${state}\nRequest: ${request}`, (call) => {
+        let calls = 0;
+        const recap = history ? `Earlier in this conversation:\n${history}\n\n` : '';
+        const reply = await runAssistant(session, `${recap}Tabs:\n${tabList}\n${state}\nRequest: ${request}`, (call) => {
           // the answer takes seconds; do not edit something the user has since changed
           if (!checked && (app.getActiveTab().id !== tab.id || app.getActiveTab().content !== sent)) {
             controller.abort();
@@ -452,8 +463,12 @@ export default function App() {
           }
           checked = true;
           return runCall(call);
-        }, controller.signal);
+        }, controller.signal, (call, result, failed) => {
+          calls++;
+          setMessages((m) => [...m, { from: 'tool', ...call, result, failed }]);
+        });
         say('ai', reply || t('Done'));
+        if (!calls) say('ai', t('(No editor actions were run.)'));
       } finally {
         session.destroy();
       }

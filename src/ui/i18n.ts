@@ -33,6 +33,8 @@ export const uk: Record<string, string> = {
   'Close Tab': 'Закрити вкладку', 'About gedit-web': 'Про gedit-web',
   // AI assistant
   'AI Assistant': 'ШІ-помічник', 'Request': 'Запит', 'Send': 'Надіслати', 'Stop': 'Зупинити', 'Done': 'Готово',
+  'done': 'виконано', 'failed': 'помилка', 'Arguments': 'Аргументи', 'Result': 'Результат',
+  '(No editor actions were run.)': '(Жодної дії в редакторі не виконано.)',
   'Thinking…': 'Думаю…', 'Downloading the model… {0}%': 'Завантаження моделі… {0}%',
   'Ask for a change, for example: "sort these lines and remove duplicates". Runs on your computer with Chrome built-in AI. Answers can be wrong; Ctrl+Z undoes edits.':
     'Попросіть про зміну, наприклад: «sort these lines and remove duplicates». Працює на вашому комп’ютері на вбудованому ШІ Chrome. Найкраще розуміє англійську. Може помилятися; Ctrl+Z скасовує зміни.',

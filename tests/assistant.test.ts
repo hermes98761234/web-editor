@@ -24,9 +24,11 @@ test('feeds read results back to the model', async () => {
 test('refuses actions that are not offered', async () => {
   let ran = 0;
   const bad = { say: 'ok', calls: [{ name: 'export', args: {} }] };
-  const reply = await runAssistant(model(bad, bad, bad, bad), 'x', async () => { ran++; return 'ok'; });
+  const reported: string[] = [];
+  await runAssistant(model(bad, bad, bad, bad), 'x', async () => { ran++; return 'ok'; }, undefined,
+    (call, result, failed) => reported.push(`${call.name} ${result} ${failed}`));
   assert.equal(ran, 0);
-  assert.match(reply, /export failed: unknown action/);
+  assert.equal(reported[0], 'export unknown action true');
 });
 
 test('cancelling during an action ends the conversation', async () => {
