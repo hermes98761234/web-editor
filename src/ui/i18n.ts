@@ -40,6 +40,7 @@ export const uk: Record<string, string> = {
   // status bar
   '{0} words': 'Слів: {0}', '{0} lines': 'Рядків: {0}', '1 tab': 'Вкладок: 1', '{0} tabs': 'Вкладок: {0}',
   'Enc': 'Шифр', 'Plain': 'Текстовий', 'Autosaved': 'Збережено автоматично',
+  'NOT SAVED: too large for browser storage': 'НЕ ЗБЕРЕЖЕНО: завеликий для сховища браузера',
   'Wrap: On': 'Перенесення: увімк.', 'Wrap: Off': 'Перенесення: вимк.',
   // status messages and prompts
   'Initializing…': 'Запуск…', 'Ready': 'Готово', 'Init failed': 'Помилка запуску',

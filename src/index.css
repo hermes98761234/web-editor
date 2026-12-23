@@ -391,7 +391,8 @@ body {
 }
 
 .gedit-line-numbers {
-  width: 48px;
+  min-width: 48px;
+  flex: none;
   background: var(--color-editor-gutter);
   border-right: 1px solid var(--color-gedit-border);
   color: var(--color-editor-line-number);
@@ -533,6 +534,11 @@ body {
   height: 12px;
   background: var(--color-gedit-border);
   margin: 0 8px;
+}
+
+.gedit-status-error {
+  color: var(--color-danger);
+  font-weight: 600;
 }
 
 .gedit-status-mode {

@@ -12,6 +12,7 @@ interface StatusBarProps {
   lineCount: number;
   encrypted: boolean;
   wrapText: boolean;
+  saved: boolean;
 }
 
 export function StatusBar(props: StatusBarProps) {
@@ -32,7 +33,7 @@ export function StatusBar(props: StatusBarProps) {
       </div>
       <div className="gedit-status-separator" />
       <div className="gedit-status-item">
-        {t('Autosaved')}
+        {props.saved ? t('Autosaved') : <span className="gedit-status-error">{t('NOT SAVED: too large for browser storage')}</span>}
       </div>
       <div className="gedit-status-separator" />
       <div className="gedit-status-item">

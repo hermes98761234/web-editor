@@ -17,6 +17,7 @@ import { StatusBar } from './components/StatusBar';
 import { FindReplaceDialog } from './components/FindReplaceDialog';
 import { PreferencesDialog } from './components/PreferencesDialog';
 import { AboutDialog } from './components/AboutDialog';
+import { matchPosition } from './matchPosition';
 import { setLanguage, t, type Language } from './i18n';
 import type { Theme } from './components/PreferencesDialog';
 import { LocalStorageTabRepository } from '../infrastructure/LocalStorageTabRepository';
@@ -141,8 +142,10 @@ export default function App() {
     if (!el) return;
     el.focus();
     el.setSelectionRange(start, end);
-    const line = el.value.slice(0, start).split('\n').length - 1;
-    el.scrollTop = Math.max(0, line * parseFloat(getComputedStyle(el).lineHeight) - el.clientHeight / 2);
+    const { top, left, width } = matchPosition(el, start, end);
+    el.scrollTop = Math.max(0, top - el.clientHeight / 2);
+    const visible = left >= el.scrollLeft && left + width <= el.scrollLeft + el.clientWidth;
+    if (!visible) el.scrollLeft = Math.max(0, left - el.clientWidth / 4);
   };
 
   /** Replace the current selection, keeping the caret after the inserted text. */
@@ -337,7 +340,11 @@ export default function App() {
       let action: (() => void) | undefined;
       const tool = e.target === editor() ? toolShortcut(e) : undefined;
       if (tool) action = () => applyTool(tool);
-      if (tool) {
+      // while Find is open, Enter means "next match" (in the editor it would overwrite the match)
+      const findEnter = findReplaceOpen && e.key === 'Enter' && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey
+        && (e.target === editor() || (e.target instanceof HTMLInputElement && !!e.target.closest('.find')));
+      if (findEnter) action = () => findNext(findText);
+      else if (tool) {
         // handled above
       } else if (e.key === 'Escape') {
         action = () => { setFindReplaceOpen(false); setPreferencesOpen(false); setAboutOpen(false); };
@@ -361,10 +368,11 @@ export default function App() {
       }
       if (!action) return;
       e.preventDefault();
+      if (findEnter) e.stopPropagation(); // keep the editor's auto indent out of it
       action();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   });
 
   if (!initialized) {
@@ -455,6 +463,7 @@ export default function App() {
         lineCount={lines}
         encrypted={activeTab.encrypted}
         wrapText={prefs.wrapText}
+        saved={!app.saveFailed}
       />
       <FindReplaceDialog
         open={findReplaceOpen}

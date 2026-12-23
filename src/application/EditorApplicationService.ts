@@ -22,6 +22,8 @@ export class EditorApplicationService {
   private factory: TabFactory;
   private tabs: Tab[] = [];
   private activeIndex = 0;
+  /** True when the last save did not fit into storage. */
+  saveFailed = false;
 
   constructor(
     repository: TabRepository,
@@ -188,6 +190,9 @@ export class EditorApplicationService {
 
   /** Persist the current state to the repository. */
   private persist(): void {
-    void this.repository.saveAll(this.tabs, this.activeIndex);
+    this.repository.saveAll(this.tabs, this.activeIndex).then(
+      () => { this.saveFailed = false; },
+      () => { this.saveFailed = true; },
+    );
   }
 }
