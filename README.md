@@ -1,62 +1,84 @@
 # Web Editor
 
-A self-contained, multi-tab text editor that runs entirely in the browser. No login, no uploads, no build step — your data never leaves your device.
+[![Deploy](https://github.com/hermes98761234/web-editor/actions/workflows/deploy.yml/badge.svg)](https://github.com/hermes98761234/web-editor/actions/workflows/deploy.yml)
+![React 19](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
+![Vite 8](https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white)
 
-**Live:** https://hermes98761234.github.io/web-editor/
+A text editor with tabs that runs in your browser. It looks and works like gedit. You do not log in, and the editor does not upload your text.
+
+**[Open the editor](https://hermes98761234.github.io/web-editor/)**
+
+![The AI assistant corrects two sentences and adds a Ukrainian translation below them](docs/screenshots/ai-assistant.png)
 
 ## Features
 
-- **Multi-tab editing** — open several files at once, switch between them
-- **Auto-save** — workspace is saved to the browser (IndexedDB) automatically
-- **Share via link** — export the whole workspace as a `data:` URI; anyone with the link can import it (works offline)
-- **Import from link** — paste a `data:` URI to restore a workspace
-- **Encryption** — encrypt/decrypt the active tab with a password (Web Crypto AES-GCM + PBKDF2)
-- **Works offline** — single-page React + Vite + TypeScript app, no dependencies
+- **Tabs.** Open many documents at the same time.
+- **Autosave.** The browser saves your tabs in IndexedDB.
+- **Local files.** Open a file from your computer and save it again.
+- **Text tools.** Sort, join, duplicate and comment lines. Change the case of text.
+- **Find and replace.** Search the text and go to a line number.
+- **Encryption.** Protect a tab with a password (Web Crypto, AES-GCM and PBKDF2).
+- **Workspace links.** Export all tabs as a `data:` URI. Import the URI to get the tabs again.
+- **Appearance and language.** Select a light, dark or automatic theme. Select English or Ukrainian.
+- **AI assistant.** Ask for a change in your own words. The model runs on your computer.
 
-## Usage
+## Screenshots
 
-| Action | How |
-|--------|-----|
-| New tab | `+ New` or File → New tab (`⌘/Ctrl+N`) |
-| Switch tabs | click a tab |
-| Close tab | `×` on a tab or File → Close tab (`⌘/Ctrl+W`) |
-| Share workspace | `Share` or File → Share (`⌘/Ctrl+S`) |
-| Import workspace | `Import` or File → Import (`⌘/Ctrl+O`) |
-| Encrypt active tab | `Encrypt` or File → Encrypt tab |
-| Decrypt active tab | `Decrypt` or File → Decrypt tab |
-| Undo / Redo / Cut / Copy / Paste | Edit menu (`⌘/Ctrl+Z`, `⌘/Ctrl+Shift+Z`, `⌘/Ctrl+X`, `⌘/Ctrl+C`, `⌘/Ctrl+V`) |
-| Select all | Edit → Select all (`⌘/Ctrl+A`) |
-| Settings | Settings menu |
-| About / GitHub link | About menu |
+| Text tools | Find and replace, light theme |
+|---|---|
+| ![The Edit menu shows the commands that change case](docs/screenshots/text-tools.png) | ![The Find and Replace window selects a word](docs/screenshots/find-light.png) |
 
-## File layout
+## AI assistant
 
-```
-index.html   # application shell
-src/App.tsx  # editor logic (tabs, storage, data URI, encryption)
-src/App.css  # modern dark-theme styles (Hallmark tokens)
-README.md
-```
+Select **Tools → AI Assistant**. The assistant can change text, tabs and settings.
 
-## Deploy (GitHub Pages)
+It uses the [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) that is built into Chrome (Gemini Nano). It costs nothing, and your text stays on your computer. Chrome downloads the model before the first use.
+
+You need desktop Chrome 148 or later and 22 GB of free disk space. You also need more than 4 GB of VRAM or at least 16 GB of RAM.
+
+- The assistant asks before it edits. You can change this in its settings.
+- You can undo the changes of a reply until you reload the page.
+- The chat keeps its history. You can compact a long chat to free memory.
+- Commands: `/fix`, `/summarize`, `/translate [code]`, `/compact`, `/clear`.
+- Translation uses the Translator API that is built into Chrome.
+
+The model is small and can make mistakes. Read each change before you apply it.
+
+## Keyboard shortcuts
+
+On macOS, you can use `⌘` in place of `Ctrl`.
+
+| Action | Keys |
+|---|---|
+| New tab / close tab | `Alt+N` / `Alt+W` |
+| Open / save / save as | `Ctrl+O` / `Ctrl+S` / `Ctrl+Shift+S` |
+| Export / import the workspace | `Ctrl+E` / `Ctrl+I` |
+| Undo / redo | `Ctrl+Z` / `Ctrl+Y` |
+| Find and replace | `Ctrl+F` |
+| Go to a line | `Ctrl+G` |
+| Duplicate / delete a line | `Ctrl+Shift+D` / `Ctrl+Shift+K` |
+| Move a line up / down | `Ctrl+Shift+↑` / `Ctrl+Shift+↓` |
+| Comment a line | `Ctrl+/` |
+| Preferences | `Ctrl+P` |
+
+The **Edit** menu shows the other shortcuts.
+
+## Development
+
+You need Node.js 22.18 or later.
 
 ```bash
-git add .
-git commit -m "message"
-git push origin main
+npm install
+npm run dev     # http://localhost:5173/web-editor/
+npm test
+npm run build   # output in dist/
 ```
-The `deploy.yml` workflow builds and publishes to GitHub Pages on every push to `main`.
+
+The code has four layers: `src/domain`, `src/application`, `src/infrastructure` and `src/ui`. [AGENTS.md](AGENTS.md) describes them.
+
+Each push to `main` publishes the site to GitHub Pages.
 
 ## License
 
 MIT
-
-## AI assistant
-
-**Tools → AI Assistant** edits text, tabs and settings from a written request. It uses Chrome's built-in
-[Prompt API](https://developer.chrome.com/docs/ai/prompt-api) (Gemini Nano): free and on-device.
-Needs desktop Chrome 148+ with 22 GB free disk and either more than 4 GB VRAM or 16 GB RAM.
-
-The chat keeps its history, can compact it, streams replies, asks before editing (configurable),
-and can undo a reply's changes. Commands: `/fix`, `/summarize`, `/translate [code]`, `/compact`, `/clear`.
-Translation uses Chrome's built-in Translator API.
