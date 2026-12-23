@@ -31,6 +31,15 @@ export const uk: Record<string, string> = {
   'Find…': 'Знайти…', 'Find and Replace…': 'Знайти і замінити…', 'Go to Line': 'Перейти до рядка',
   'Encrypt Tab': 'Зашифрувати вкладку', 'Decrypt Tab': 'Розшифрувати вкладку', 'Preferences…': 'Налаштування…',
   'Close Tab': 'Закрити вкладку', 'About gedit-web': 'Про gedit-web',
+  // AI assistant
+  'AI Assistant': 'ШІ-помічник', 'Request': 'Запит', 'Send': 'Надіслати', 'Stop': 'Зупинити', 'Done': 'Готово',
+  'Thinking…': 'Думаю…', 'Downloading the model… {0}%': 'Завантаження моделі… {0}%',
+  'Ask for a change, for example: "sort these lines and remove duplicates". Runs on your computer with Chrome built-in AI. Answers can be wrong; Ctrl+Z undoes edits.':
+    'Попросіть про зміну, наприклад: «sort these lines and remove duplicates». Працює на вашому комп’ютері на вбудованому ШІ Chrome. Найкраще розуміє англійську. Може помилятися; Ctrl+Z скасовує зміни.',
+  'This browser has no built-in AI. It needs Chrome 148 or newer on a computer that can run Gemini Nano.':
+    'У цьому браузері немає вбудованого ШІ. Потрібен Chrome 148 або новіший на комп’ютері, здатному запустити Gemini Nano.',
+  'The text changed while I was working, so nothing was applied.': 'Текст змінився, поки я працював, тому нічого не застосовано.',
+  'The assistant failed: {0}': 'Помічник не впорався: {0}',
   // toolbar, panels, editor
   'Find': 'Знайти', 'New Document': 'Новий документ', 'Close {0}': 'Закрити {0}',
   'Open Tabs': 'Відкриті вкладки', '[locked] ': '[зашифровано] ', 'Console': 'Консоль',

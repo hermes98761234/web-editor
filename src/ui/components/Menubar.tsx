@@ -29,6 +29,7 @@ interface MenubarProps {
   onPreferences: () => void;
   onAbout: () => void;
   onToggleSidePanel: () => void;
+  onAssistant: () => void;
   onToggleBottomPanel: () => void;
   onToggleWrap: () => void;
   onToggleLineNumbers: () => void;
@@ -134,6 +135,8 @@ export function Menubar(props: MenubarProps) {
       [t('Go to Line'), props.onGoToLine, 'Ctrl+G'],
     ]],
     [t('Tools'), [
+      [t('AI Assistant'), props.onAssistant],
+      null,
       [t('Encrypt Tab'), props.onEncrypt],
       [t('Decrypt Tab'), props.onDecrypt],
       null,

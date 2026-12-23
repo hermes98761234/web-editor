@@ -17,6 +17,9 @@ import { StatusBar } from './components/StatusBar';
 import { FindReplaceDialog } from './components/FindReplaceDialog';
 import { PreferencesDialog } from './components/PreferencesDialog';
 import { AboutDialog } from './components/AboutDialog';
+import { runAssistant, SYSTEM_PROMPT, TEXT_LIMIT, type Call } from '../application/assistant';
+import { createSession } from '../infrastructure/ChromeLanguageModel';
+import { AssistantPanel, type Message } from './components/AssistantPanel';
 import { matchPosition } from './matchPosition';
 import { setLanguage, t, type Language } from './i18n';
 import type { Theme } from './components/PreferencesDialog';
@@ -85,6 +88,10 @@ export default function App() {
     setPrefs((prev) => ({ ...prev, [key]: value }));
   setLanguage(prefs.language);
 
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [busy, setBusy] = useState('');
+  const abort = useRef<AbortController>(null);
   // Bumped after every service mutation so App re-reads tab state
   const [, setRevision] = useState(0);
   const refresh = () => setRevision((r) => r + 1);
@@ -329,6 +336,134 @@ export default function App() {
     setStatus('Line {0}', line);
   };
 
+  /** Run one action requested by the model. Throwing reports the reason back to it. */
+  const runCall = async ({ name, args }: Call): Promise<string> => {
+    const text = (key: string) => {
+      if (typeof args[key] !== 'string') throw new Error(`"${key}" must be a string`);
+      return args[key] as string;
+    };
+    const tabs = app.getWorkspace().tabs;
+    const tabIndex = () => {
+      const i = Number(args.tab) - 1;
+      if (!tabs[i]) throw new Error(`there is no tab ${args.tab}`);
+      return i;
+    };
+    const editable = () => {
+      if (app.getActiveTab().encrypted) throw new Error('the tab is encrypted');
+    };
+    const content = () => app.getActiveTab().content;
+
+    switch (name) {
+      case 'read_text':
+        editable();
+        return `<document>${content().slice(0, TEXT_LIMIT)}</document>${content().length > TEXT_LIMIT ? ' (truncated)' : ''}`;
+      case 'set_text':
+        editable();
+        // the model saw only the beginning, so rewriting would drop the rest
+        if (content().length > TEXT_LIMIT) throw new Error('the document is too long to rewrite as a whole');
+        change(text('text'));
+        break;
+      case 'replace_selection': editable(); insert(text('text')); break;
+      case 'replace_all': editable(); replaceAll(text('find'), text('replacement')); break;
+      case 'text_tool': {
+        editable();
+        const tool = text('tool');
+        if (!Object.hasOwn(TextTools, tool)) throw new Error('unknown tool');
+        applyTool(tool as TextToolName);
+        break;
+      }
+      case 'go_to_line': {
+        const lines = content().split('\n');
+        const line = Number(args.line);
+        if (!Number.isInteger(line) || !lines[line - 1] && lines[line - 1] !== '') throw new Error('no such line');
+        const offset = lines.slice(0, line - 1).reduce((sum, l) => sum + l.length + 1, 0);
+        select(offset, offset);
+        break;
+      }
+      case 'find': findNext(text('text')); break;
+      case 'new_tab': {
+        const title = typeof args.name === 'string' && args.name.trim() ? args.name : 'Untitled';
+        app.openFile(title, typeof args.text === 'string' ? args.text : '');
+        refresh();
+        break;
+      }
+      case 'switch_tab': switchTab(tabIndex()); break;
+      case 'rename_tab':
+        app.renameActiveTab(text('name'));
+        refresh();
+        break;
+      case 'close_tab': {
+        const before = tabs[tabIndex()].id;
+        closeTab(tabIndex());
+        if (app.getWorkspace().tabs.some((tab) => tab.id === before)) throw new Error('the user declined');
+        break;
+      }
+      case 'undo': step(-1); break;
+      case 'redo': step(1); break;
+      case 'set_preference': {
+        const { key, value } = args;
+        if (key === 'theme' && ['auto', 'light', 'dark'].includes(value as string)) setPref(key, value as Theme);
+        else if (key === 'language' && (value === 'en' || value === 'uk')) setPref(key, value);
+        else if (key === 'fontSize' && Number(value) >= 8 && Number(value) <= 72) setPref(key, Number(value));
+        else if ((key === 'wrapText' || key === 'lineNumbers') && typeof value === 'boolean') setPref(key, value);
+        else throw new Error('unsupported preference or value');
+        break;
+      }
+      case 'show_panel':
+        if (args.panel === 'side') setSidePanelOpen(args.visible !== false);
+        else if (args.panel === 'bottom') setBottomPanelOpen(args.visible !== false);
+        else throw new Error('unknown panel');
+        break;
+    }
+    // let React render, so the next action sees the new editor contents
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return 'done';
+  };
+
+  const askAssistant = async (request: string) => {
+    const say = (from: Message['from'], message: string) => setMessages((m) => [...m, { from, text: message }]);
+    say('user', request);
+    setBusy(t('Thinking…'));
+    const controller = new AbortController();
+    abort.current = controller;
+    try {
+      // ponytail: a fresh session per request; keep one if follow-up questions need memory
+      const session = await createSession(SYSTEM_PROMPT, controller.signal, (p) => setBusy(t('Downloading the model… {0}%', p)));
+      if (!session) {
+        say('ai', t('This browser has no built-in AI. It needs Chrome 148 or newer on a computer that can run Gemini Nano.'));
+        return;
+      }
+      try {
+        const tab = app.getActiveTab();
+        const sent = tab.content;
+        const el = editor();
+        const selection = el && !tab.encrypted ? el.value.slice(el.selectionStart, el.selectionEnd) : '';
+        const tabList = app.getWorkspace().tabs.map((x, i) => `${i + 1}. ${x.name}${x.id === tab.id ? ' (active)' : ''}`).join('\n');
+        const state = tab.encrypted
+          ? 'The active tab is encrypted.'
+          : `Active tab: ${sent.length} characters.${selection ? `\nSelected: <document>${selection.slice(0, TEXT_LIMIT)}</document>` : ' Nothing is selected.'}`;
+        let checked = false;
+        const reply = await runAssistant(session, `Tabs:\n${tabList}\n${state}\nRequest: ${request}`, (call) => {
+          // the answer takes seconds; do not edit something the user has since changed
+          if (!checked && (app.getActiveTab().id !== tab.id || app.getActiveTab().content !== sent)) {
+            controller.abort();
+            say('ai', t('The text changed while I was working, so nothing was applied.'));
+            controller.signal.throwIfAborted();
+          }
+          checked = true;
+          return runCall(call);
+        }, controller.signal);
+        say('ai', reply || t('Done'));
+      } finally {
+        session.destroy();
+      }
+    } catch (e) {
+      if (!controller.signal.aborted) say('ai', t('The assistant failed: {0}', (e as Error).message));
+    } finally {
+      setBusy('');
+    }
+  };
+
   const toggleSidePanel = () => setSidePanelOpen((v) => !v);
   const toggleBottomPanel = () => setBottomPanelOpen((v) => !v);
 
@@ -412,6 +547,7 @@ export default function App() {
         onPreferences={() => setPreferencesOpen(true)}
         onAbout={() => setAboutOpen(true)}
         onToggleSidePanel={toggleSidePanel}
+        onAssistant={() => setAssistantOpen((v) => !v)}
         onToggleBottomPanel={toggleBottomPanel}
         onToggleWrap={() => setPref('wrapText', !prefs.wrapText)}
         onToggleLineNumbers={() => setPref('lineNumbers', !prefs.lineNumbers)}
@@ -455,6 +591,13 @@ export default function App() {
             autoIndent={prefs.autoIndent}
           />
         </div>
+        {assistantOpen && <AssistantPanel
+          messages={messages}
+          busy={busy}
+          onSend={askAssistant}
+          onStop={() => abort.current?.abort()}
+          onClose={() => setAssistantOpen(false)}
+        />}
       </div>
       {bottomPanelOpen && <BottomPanel />}
       <StatusBar
