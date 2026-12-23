@@ -4,6 +4,7 @@
  */
 
 import { useState } from 'react';
+import type { TextToolName } from '../../domain/services/TextTools';
 
 interface MenubarProps {
   onNewDocument: () => void;
@@ -18,6 +19,7 @@ interface MenubarProps {
   onCopy: () => void;
   onPaste: () => void;
   onSelectAll: () => void;
+  onTextTool: (name: TextToolName) => void;
   onFind: () => void;
   onGoToLine: () => void;
   onEncrypt: () => void;
@@ -31,11 +33,37 @@ interface MenubarProps {
   onCloseTab: () => void;
 }
 
-type Item = [label: string, action: () => void, shortcut?: string] | null; // null = separator
+// null = separator, an array as second element = submenu
+type Item = [label: string, action: (() => void) | Item[], shortcut?: string] | null;
 
 export function Menubar(props: MenubarProps) {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
-  const closeAll = () => setOpenMenu(null);
+  const closeAll = () => {
+    setOpenMenu(null);
+    (document.activeElement as HTMLElement | null)?.blur(); // a focused submenu would stay open
+  };
+  const tool = (label: string, name: TextToolName, shortcut?: string): Item =>
+    [label, () => props.onTextTool(name), shortcut];
+
+  const renderItems = (items: Item[]) => items.map((item, i) => {
+    if (!item) return <div key={i} className="gedit-menu-separator" />;
+    const [label, action, shortcut] = item;
+    if (Array.isArray(action)) {
+      return (
+        <div key={label} className="gedit-submenu">
+          <button className="gedit-menu-item" role="menuitem" aria-haspopup="menu">
+            {label}<span className="gedit-shortcut">›</span>
+          </button>
+          <div className="gedit-dropdown" role="menu">{renderItems(action)}</div>
+        </div>
+      );
+    }
+    return (
+      <button key={label} className="gedit-menu-item" role="menuitem" onClick={() => { closeAll(); action(); }}>
+        {label}<span className="gedit-shortcut">{shortcut}</span>
+      </button>
+    );
+  });
 
   const menus: Array<[string, Item[]]> = [
     ['File', [
@@ -55,6 +83,41 @@ export function Menubar(props: MenubarProps) {
       ['Copy', props.onCopy, 'Ctrl+C'],
       ['Paste', props.onPaste, 'Ctrl+V'],
       ['Select All', props.onSelectAll, 'Ctrl+A'],
+      null,
+      ['Line', [
+        tool('Indent', 'indent', 'Ctrl+]'),
+        tool('Unindent', 'outdent', 'Ctrl+['),
+        tool('Swap Line Up', 'swapLineUp', 'Ctrl+Shift+↑'),
+        tool('Swap Line Down', 'swapLineDown', 'Ctrl+Shift+↓'),
+        tool('Duplicate Line', 'duplicate', 'Ctrl+Shift+D'),
+        tool('Delete Line', 'deleteLine', 'Ctrl+Shift+K'),
+        tool('Join Lines', 'joinLines', 'Ctrl+J'),
+      ]],
+      ['Comment', [tool('Toggle Comment', 'toggleComment', 'Ctrl+/')]],
+      ['Text', [
+        tool('Insert Line Before', 'insertLineBefore', 'Ctrl+Shift+Enter'),
+        tool('Insert Line After', 'insertLineAfter', 'Ctrl+Enter'),
+        tool('Delete to Line Start', 'deleteToLineStart'),
+        tool('Delete to Line End', 'deleteToLineEnd'),
+        tool('Transpose', 'transpose'),
+      ]],
+      ['Convert Case', [
+        tool('Title Case', 'titleCase'),
+        tool('UPPER CASE', 'upperCase'),
+        tool('lower case', 'lowerCase'),
+        tool('sWAP cASE', 'swapCase'),
+      ]],
+      ['Wrap', [tool('Wrap Lines at 80', 'wrapAt80')]],
+      null,
+      ['Sort Lines', [
+        tool('Sort Lines', 'sortLines'),
+        tool('Sort Lines (Case Sensitive)', 'sortLinesCaseSensitive'),
+      ]],
+      ['Permute Lines', [
+        tool('Reverse', 'reverseLines'),
+        tool('Unique', 'uniqueLines'),
+        tool('Shuffle', 'shuffleLines'),
+      ]],
     ]],
     ['View', [
       ['Side Panel', props.onToggleSidePanel, 'F9'],
@@ -92,16 +155,7 @@ export function Menubar(props: MenubarProps) {
               {title}
             </button>
             <div className={`gedit-dropdown ${openMenu === title ? 'gedit-dropdown-open' : ''}`} role="menu">
-              {items.map((item, i) => item ? (
-                <button
-                  key={item[0]}
-                  className="gedit-menu-item"
-                  role="menuitem"
-                  onClick={() => { closeAll(); item[1](); }}
-                >
-                  {item[0]}<span className="gedit-shortcut">{item[2]}</span>
-                </button>
-              ) : <div key={i} className="gedit-menu-separator" />)}
+              {renderItems(items)}
             </div>
           </div>
         ))}

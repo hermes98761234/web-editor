@@ -21,6 +21,7 @@ import { LocalStorageTabRepository } from '../infrastructure/LocalStorageTabRepo
 import { WebCryptoEncryptionService } from '../infrastructure/WebCryptoEncryptionService';
 import { WebCryptoExportService } from '../infrastructure/WebCryptoExportService';
 import { WebCryptoImportService } from '../infrastructure/WebCryptoImportService';
+import { TextTools, type TextToolName } from '../domain/services/TextTools';
 import { TabFactory } from '../domain/factories/TabFactory';
 
 type Prefs = {
@@ -41,6 +42,15 @@ function loadPrefs(): Prefs {
   } catch {
     return defaults;
   }
+}
+
+/** Sublime Text key bindings for the tools browsers let a page use. */
+function toolShortcut(e: KeyboardEvent): TextToolName | undefined {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  if (e.shiftKey) {
+    return ({ ArrowUp: 'swapLineUp', ArrowDown: 'swapLineDown', KeyD: 'duplicate', KeyK: 'deleteLine', Enter: 'insertLineBefore' } as const)[e.code as 'Enter'];
+  }
+  return ({ BracketRight: 'indent', BracketLeft: 'outdent', KeyJ: 'joinLines', Slash: 'toggleComment', Enter: 'insertLineAfter' } as const)[e.code as 'Enter'];
 }
 
 export default function App() {
@@ -129,6 +139,20 @@ export default function App() {
     const { selectionStart: start, selectionEnd: end, value } = el;
     change(value.slice(0, start) + text + value.slice(end));
     requestAnimationFrame(() => select(start + text.length, start + text.length));
+  };
+
+  const applyTool = (name: TextToolName) => {
+    const el = editor();
+    if (!el || el.readOnly) return;
+    const next = TextTools[name](
+      { value: el.value, start: el.selectionStart, end: el.selectionEnd },
+      { fileName: app.getActiveTab().name, tabWidth: prefs.tabWidth },
+    );
+    if (next.value !== el.value) change(next.value);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(next.start, next.end);
+    });
   };
 
   const switchTab = (index: number) => {
@@ -295,7 +319,11 @@ export default function App() {
       if (!initialized) return;
       const key = e.key.toLowerCase();
       let action: (() => void) | undefined;
-      if (e.key === 'Escape') {
+      const tool = e.target === editor() ? toolShortcut(e) : undefined;
+      if (tool) action = () => applyTool(tool);
+      if (tool) {
+        // handled above
+      } else if (e.key === 'Escape') {
         action = () => { setFindReplaceOpen(false); setPreferencesOpen(false); setAboutOpen(false); };
       } else if (e.key === 'F9') action = toggleSidePanel;
       else if (e.key === 'F10') action = toggleBottomPanel;
@@ -351,6 +379,7 @@ export default function App() {
         onCopy={copy}
         onPaste={paste}
         onSelectAll={selectAll}
+        onTextTool={applyTool}
         onFind={() => setFindReplaceOpen(true)}
         onGoToLine={goToLine}
         onEncrypt={encrypt}

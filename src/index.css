@@ -142,6 +142,21 @@ body {
   color: rgba(255,255,255,0.8);
 }
 
+.gedit-submenu {
+  position: relative;
+}
+
+.gedit-submenu > .gedit-dropdown {
+  top: -3px;
+  left: 100%;
+  border-top: 1px solid var(--color-gedit-border);
+}
+
+.gedit-submenu:hover > .gedit-dropdown,
+.gedit-submenu:focus-within > .gedit-dropdown {
+  display: block;
+}
+
 .gedit-menu-separator {
   height: 1px;
   background: var(--color-gedit-border);
