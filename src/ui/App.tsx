@@ -366,8 +366,17 @@ export default function App() {
         if (content().length > TEXT_LIMIT) throw new Error('the document is too long to rewrite as a whole');
         change(text('text'));
         break;
-      case 'replace_selection': editable(); insert(text('text')); break;
-      case 'translate': {
+      case 'insert_text': editable(); insert(text('text')); break;
+      case 'replace_selection': {
+        editable();
+        const el = editor();
+        // inserting instead would leave the old text next to the new one
+        if (!el || el.selectionStart === el.selectionEnd) throw new Error('nothing is selected; use set_text to rewrite the tab, or append_text');
+        insert(text('text'));
+        break;
+      }
+      case 'translate':
+      case 'translate_below': {
         editable();
         const el = editor();
         const [start, end] = [el?.selectionStart ?? 0, el?.selectionEnd ?? 0];
@@ -377,7 +386,7 @@ export default function App() {
         const to = typeof args.to === 'string' && args.to ? languageCode(args.to) : translateTo;
         const translated = await translate(part, to, signal);
         if (app.getActiveTab().id !== tabId || content() !== source) throw new Error('the text changed while translating');
-        if (args.append === true) change(`${source.replace(/\n$/, '')}\n${translated}`);
+        if (name === 'translate_below') change(`${source.replace(/\n$/, '')}\n${translated}`);
         else change(start === end ? translated : source.slice(0, start) + translated + source.slice(end));
         break;
       }

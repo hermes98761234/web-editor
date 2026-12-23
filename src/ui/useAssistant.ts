@@ -88,7 +88,7 @@ export function useAssistant(editor: Editor) {
 
   /** The running session, or a new one that remembers the saved chat. */
   const open = async (history: Message[], signal: AbortSignal) => {
-    session.current ??= await createSession(toPrompts(system(), history), signal, (p) => setBusy(t('Downloading the model… {0}%', p)));
+    session.current ??= await createSession(toPrompts(system(), history), signal, (p) => setBusy(p < 100 ? t('Downloading the model… {0}%', p) : t('Loading the model…')));
     return session.current;
   };
 
@@ -155,7 +155,7 @@ export function useAssistant(editor: Editor) {
       const tabList = before.tabs.map((x, i) => `${i + 1}. ${x.name}${x.id === tab.id ? ' (active)' : ''}`).join('\n');
       const state = tab.encrypted
         ? 'The active tab is encrypted.'
-        : `Active tab: ${tab.content.length} characters.${selection ? `\nSelected: <document>${selection.slice(0, TEXT_LIMIT)}</document>` : ' Nothing is selected.'}`;
+        : `Active tab: ${tab.content.length} characters.${selection ? `\nSelected: <document>${selection.slice(0, TEXT_LIMIT)}</document>` : ' Nothing is selected, so to rewrite the text use set_text.'}`;
 
       // what the text looked like when the model last saw or changed it
       let seen = { id: tab.id, content: tab.content };

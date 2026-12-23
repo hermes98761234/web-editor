@@ -38,8 +38,10 @@ export const TEXT_LIMIT = 6000;
 export const TOOLS: Record<string, string> = {
   read_text: '{} - text of the active tab',
   set_text: '{"text"} - replace the whole active tab',
-  replace_selection: '{"text"} - replace the selected text, or insert at the cursor',
-  translate: '{"to","append"} - translate the selection, or the whole tab, with a real translator; to is a language code such as uk, en, de; append true keeps the original and adds the translation below. Always use this to translate',
+  replace_selection: '{"text"} - replace the selected text; only when the state shows Selected',
+  insert_text: '{"text"} - insert new text at the cursor',
+  translate: '{"to"} - REPLACE the selection, or the whole tab, with its translation; to is a language code such as uk, en, de',
+  translate_below: '{"to"} - keep the original and add its translation underneath; use this when the user wants both languages or says "below"',
   append_text: '{"text"} - add text on a new line at the end of the active tab',
   replace_all: '{"find","replacement"} - replace every occurrence, ignoring case',
   text_tool: `{"tool"} - apply to the selection or lines; tool is one of: ${Object.keys(TextTools).join(', ')}`,

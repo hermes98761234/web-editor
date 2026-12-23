@@ -35,7 +35,7 @@ export const uk: Record<string, string> = {
   'AI Assistant': 'ШІ-помічник', 'Request': 'Запит', 'Send': 'Надіслати', 'Stop': 'Зупинити', 'Done': 'Готово',
   'done': 'виконано', 'failed': 'помилка', 'Arguments': 'Аргументи', 'Result': 'Результат',
   '(No editor actions were run.)': '(Жодної дії в редакторі не виконано.)',
-  'Thinking…': 'Думаю…', 'Downloading the model… {0}%': 'Завантаження моделі… {0}%',
+  'Thinking…': 'Думаю…', 'Loading the model…': 'Запускаю модель…', 'Downloading the model… {0}%': 'Завантаження моделі… {0}%',
   'Ask for a change, for example: "sort these lines and remove duplicates". Type / for commands. Runs on your computer with Chrome built-in AI. Answers can be wrong.':
     'Попросіть про зміну, наприклад: «sort these lines and remove duplicates». Введіть / для команд. Працює на вашому комп’ютері на вбудованому ШІ Chrome. Найкраще розуміє англійську. Може помилятися.',
   'This browser has no built-in AI. It needs Chrome 148 or newer on a computer that can run Gemini Nano.':
