@@ -3,6 +3,8 @@
  * Gedit-style find and replace dialog
  */
 
+import { t } from '../i18n';
+
 interface FindReplaceDialogProps {
   open: boolean;
   onClose: () => void;
@@ -21,9 +23,9 @@ export function FindReplaceDialog(props: FindReplaceDialogProps) {
   return (
     <div className="gedit-dialog-overlay find" onClick={props.onClose}>
       <div className="gedit-dialog" onClick={(e) => e.stopPropagation()}>
-        <h2>Find and Replace</h2>
+        <h2>{t('Find and Replace')}</h2>
         <div className="gedit-dialog-field">
-          <label>Find:</label>
+          <label>{t('Find:')}</label>
           <input
             value={props.findText}
             onChange={(e) => props.onFindTextChange(e.currentTarget.value)}
@@ -31,7 +33,7 @@ export function FindReplaceDialog(props: FindReplaceDialogProps) {
           />
         </div>
         <div className="gedit-dialog-field">
-          <label>Replace with:</label>
+          <label>{t('Replace with:')}</label>
           <input
             value={props.replaceText}
             onChange={(e) => props.onReplaceTextChange(e.currentTarget.value)}
@@ -39,16 +41,16 @@ export function FindReplaceDialog(props: FindReplaceDialogProps) {
         </div>
         <div className="gedit-dialog-actions">
           <button className="gedit-dialog-btn" onClick={props.onClose}>
-            Close
+            {t('Close')}
           </button>
           <button className="gedit-dialog-btn" onClick={() => props.onFindNext(props.findText)}>
-            Find Next
+            {t('Find Next')}
           </button>
           <button className="gedit-dialog-btn" onClick={() => props.onReplace(props.findText, props.replaceText)}>
-            Replace
+            {t('Replace')}
           </button>
           <button className="gedit-dialog-btn primary" onClick={() => props.onReplaceAll(props.findText, props.replaceText)}>
-            Replace All
+            {t('Replace All')}
           </button>
         </div>
       </div>

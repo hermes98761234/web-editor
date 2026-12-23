@@ -3,6 +3,8 @@
  * Gedit-style toolbar with icons for common actions
  */
 
+import { t } from '../i18n';
+
 interface ToolbarProps {
   onNewDocument: () => void;
   onOpenFile: () => void;
@@ -18,35 +20,35 @@ interface ToolbarProps {
 export function Toolbar(props: ToolbarProps) {
   return (
     <div className="gedit-toolbar">
-      <button className="gedit-toolbar-btn" title="New Document" onClick={props.onNewDocument}>
-        New
+      <button className="gedit-toolbar-btn" title={t('New Document')} onClick={props.onNewDocument}>
+        {t('New')}
       </button>
-      <button className="gedit-toolbar-btn" title="Open" onClick={props.onOpenFile}>
-        Open
+      <button className="gedit-toolbar-btn" title={t('Open')} onClick={props.onOpenFile}>
+        {t('Open')}
       </button>
-      <button className="gedit-toolbar-btn" title="Save" onClick={props.onSave}>
-        Save
-      </button>
-      <div className="gedit-toolbar-separator" />
-      <button className="gedit-toolbar-btn" title="Undo" onClick={props.onUndo}>
-        Undo
-      </button>
-      <button className="gedit-toolbar-btn" title="Redo" onClick={props.onRedo}>
-        Redo
+      <button className="gedit-toolbar-btn" title={t('Save')} onClick={props.onSave}>
+        {t('Save')}
       </button>
       <div className="gedit-toolbar-separator" />
-      <button className="gedit-toolbar-btn" title="Cut" onClick={props.onCut}>
-        Cut
+      <button className="gedit-toolbar-btn" title={t('Undo')} onClick={props.onUndo}>
+        {t('Undo')}
       </button>
-      <button className="gedit-toolbar-btn" title="Copy" onClick={props.onCopy}>
-        Copy
-      </button>
-      <button className="gedit-toolbar-btn" title="Paste" onClick={props.onPaste}>
-        Paste
+      <button className="gedit-toolbar-btn" title={t('Redo')} onClick={props.onRedo}>
+        {t('Redo')}
       </button>
       <div className="gedit-toolbar-separator" />
-      <button className="gedit-toolbar-btn" title="Find" onClick={props.onFind}>
-        Find
+      <button className="gedit-toolbar-btn" title={t('Cut')} onClick={props.onCut}>
+        {t('Cut')}
+      </button>
+      <button className="gedit-toolbar-btn" title={t('Copy')} onClick={props.onCopy}>
+        {t('Copy')}
+      </button>
+      <button className="gedit-toolbar-btn" title={t('Paste')} onClick={props.onPaste}>
+        {t('Paste')}
+      </button>
+      <div className="gedit-toolbar-separator" />
+      <button className="gedit-toolbar-btn" title={t('Find')} onClick={props.onFind}>
+        {t('Find')}
       </button>
     </div>
   );

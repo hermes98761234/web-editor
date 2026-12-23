@@ -3,6 +3,8 @@
  * Gedit-style tab bar for open files
  */
 
+import { t } from '../i18n';
+
 import type { TabData } from '../../domain/value-objects/Workspace';
 
 interface TabsBarProps {
@@ -28,18 +30,18 @@ export function TabsBar(props: TabsBarProps) {
           onClick={() => props.onSwitch(i)}
           title={tab.name}
         >
-          {tab.encrypted ? '[locked] ' : ''}{tab.name}
+          {tab.encrypted ? t('[locked] ') : ''}{tab.name}
           <button
             className="gedit-tab-close"
             onClick={(e) => handleTabClose(e, i)}
-            aria-label={`Close ${tab.name}`}
+            aria-label={t('Close {0}', tab.name)}
           >
             ×
           </button>
         </div>
       ))}
       <div className="gedit-tab-spacer" />
-      <button className="gedit-new-tab-btn" title="New Document" onClick={props.onNewTab}>
+      <button className="gedit-new-tab-btn" title={t('New Document')} onClick={props.onNewTab}>
         +
       </button>
     </div>

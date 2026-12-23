@@ -17,6 +17,8 @@ import { StatusBar } from './components/StatusBar';
 import { FindReplaceDialog } from './components/FindReplaceDialog';
 import { PreferencesDialog } from './components/PreferencesDialog';
 import { AboutDialog } from './components/AboutDialog';
+import { setLanguage, t, type Language } from './i18n';
+import type { Theme } from './components/PreferencesDialog';
 import { LocalStorageTabRepository } from '../infrastructure/LocalStorageTabRepository';
 import { WebCryptoEncryptionService } from '../infrastructure/WebCryptoEncryptionService';
 import { WebCryptoExportService } from '../infrastructure/WebCryptoExportService';
@@ -25,6 +27,8 @@ import { TextTools, type TextToolName } from '../domain/services/TextTools';
 import { TabFactory } from '../domain/factories/TabFactory';
 
 type Prefs = {
+  language: Language;
+  theme: Theme;
   fontSize: number;
   tabWidth: number;
   wrapText: boolean;
@@ -36,7 +40,7 @@ type Prefs = {
 const PREFS_KEY = 'web-editor-prefs';
 
 function loadPrefs(): Prefs {
-  const defaults: Prefs = { fontSize: 13, tabWidth: 4, wrapText: false, lineNumbers: true, autoIndent: true, fontFamily: 'monospace' };
+  const defaults: Prefs = { language: navigator.language.startsWith('uk') ? 'uk' : 'en', theme: 'auto', fontSize: 13, tabWidth: 4, wrapText: false, lineNumbers: true, autoIndent: true, fontFamily: 'monospace' };
   try {
     return { ...defaults, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') };
   } catch {
@@ -65,7 +69,9 @@ export default function App() {
   });
 
   const [initialized, setInitialized] = useState(false);
-  const [status, setStatus] = useState('Initializing…');
+  // the key is stored, so the message follows a language change
+  const [status, setStatusState] = useState<[string, Array<string | number>]>(['Initializing…', []]);
+  const setStatus = (key: string, ...args: Array<string | number>) => setStatusState([key, args]);
   const [sidePanelOpen, setSidePanelOpen] = useState(true);
   const [bottomPanelOpen, setBottomPanelOpen] = useState(false);
   const [findReplaceOpen, setFindReplaceOpen] = useState(false);
@@ -76,6 +82,7 @@ export default function App() {
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
   const setPref = <K extends keyof Prefs>(key: K, value: Prefs[K]) =>
     setPrefs((prev) => ({ ...prev, [key]: value }));
+  setLanguage(prefs.language);
 
   // Bumped after every service mutation so App re-reads tab state
   const [, setRevision] = useState(0);
@@ -87,12 +94,17 @@ export default function App() {
   useEffect(() => {
     app.initialize().then(() => {
       setInitialized(true);
-      setStatus('Ready');
+      setStatusState(['Ready', []]);
     }).catch(() => {
       setInitialized(true);
-      setStatus('Init failed');
+      setStatusState(['Init failed', []]);
     });
   }, [app]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = prefs.theme;
+    document.documentElement.lang = prefs.language;
+  }, [prefs.theme, prefs.language]);
 
   useEffect(() => {
     localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
@@ -119,7 +131,8 @@ export default function App() {
     h.index += delta;
     app.setActiveContent(content);
     refresh();
-    setStatus(delta < 0 ? 'Undo' : 'Redo');
+    if (delta < 0) setStatus('Undo');
+    else setStatus('Redo');
   };
 
   /** Focus the editor, select a range and scroll it into view. */
@@ -162,7 +175,7 @@ export default function App() {
 
   const closeTab = (index: number) => {
     const tab = app.getWorkspace().tabs[index];
-    if (tab.content && !confirm(`Close "${tab.name}"? Its text is removed from this browser.`)) return;
+    if (tab.content && !confirm(t('Close "{0}"? Its text is removed from this browser.', tab.name))) return;
     app.closeTab(index);
     histories.current.delete(tab.id);
     refresh();
@@ -181,7 +194,7 @@ export default function App() {
       if (!file) return;
       app.openFile(file.name, await file.text());
       refresh();
-      setStatus(`Opened ${file.name}`);
+      setStatus('Opened {0}', file.name);
     };
     input.click();
   };
@@ -192,11 +205,11 @@ export default function App() {
   };
 
   const saveAs = () => {
-    const name = prompt('Save as:', app.getActiveTab().name)?.trim();
+    const name = prompt(t('Save as:'), app.getActiveTab().name)?.trim();
     if (!name) return;
     app.saveActiveFileAs(name);
     refresh();
-    setStatus(`Saved as ${name}`);
+    setStatus('Saved as {0}', name);
   };
 
   const exportWorkspace = async () => {
@@ -205,17 +218,18 @@ export default function App() {
       await navigator.clipboard.writeText(uri);
       setStatus('Workspace link copied to clipboard');
     } catch {
-      prompt('Copy the workspace link:', uri);
+      prompt(t('Copy the workspace link:'), uri);
     }
   };
 
   const importWorkspace = () => {
-    const uri = prompt('Enter share link (data: URI). This replaces all open tabs.');
+    const uri = prompt(t('Enter share link (data: URI). This replaces all open tabs.'));
     if (!uri) return;
     const ok = app.importWorkspace(uri);
     if (ok) histories.current.clear();
     refresh();
-    setStatus(ok ? 'Workspace imported' : 'Invalid share link');
+    if (ok) setStatus('Workspace imported');
+    else setStatus('Invalid share link');
   };
 
   const findNext = (search: string) => {
@@ -225,7 +239,7 @@ export default function App() {
     const needle = search.toLowerCase();
     let pos = text.indexOf(needle, el.selectionEnd);
     if (pos === -1) pos = text.indexOf(needle);
-    if (pos === -1) setStatus(`No match found for "${search}"`);
+    if (pos === -1) setStatus('No match found for "{0}"', search);
     else select(pos, pos + search.length);
   };
 
@@ -244,7 +258,7 @@ export default function App() {
     const count = content.match(regex)?.length ?? 0;
     // function replacement: "$&" etc. in the replacement text stay literal
     if (count) change(content.replace(regex, () => replacement));
-    setStatus(`Replaced ${count} occurrence(s) of "${search}"`);
+    setStatus('Replaced {1} occurrence(s) of "{0}"', search, count);
   };
 
   const copy = async () => {
@@ -278,10 +292,10 @@ export default function App() {
 
   const encrypt = async () => {
     if (app.getActiveTab().encrypted) return setStatus('Tab is already encrypted');
-    const pwd = prompt('Enter password to encrypt this tab');
+    const pwd = prompt(t('Enter password to encrypt this tab'));
     if (!pwd) return;
     // a typo here would make the text unrecoverable
-    if (prompt('Repeat the password') !== pwd) return setStatus('Passwords do not match');
+    if (prompt(t('Repeat the password')) !== pwd) return setStatus('Passwords do not match');
     histories.current.delete(app.getActiveTab().id); // history holds plaintext
     await app.encryptActiveTab(pwd);
     refresh();
@@ -290,24 +304,25 @@ export default function App() {
 
   const decrypt = async () => {
     if (!app.getActiveTab().encrypted) return setStatus('Tab is not encrypted');
-    const pwd = prompt('Enter password to decrypt this tab');
+    const pwd = prompt(t('Enter password to decrypt this tab'));
     if (!pwd) return;
     const ok = await app.decryptActiveTab(pwd);
     refresh();
-    setStatus(ok ? 'Tab decrypted' : 'Decryption failed');
+    if (ok) setStatus('Tab decrypted');
+    else setStatus('Decryption failed');
   };
 
   const goToLine = () => {
-    const input = prompt('Go to line:');
+    const input = prompt(t('Go to line:'));
     if (!input) return;
     const textLines = app.getActiveTab().content.split('\n');
     const line = Number(input);
     if (!Number.isInteger(line) || line < 1 || line > textLines.length) {
-      return setStatus(`Invalid line number (1-${textLines.length})`);
+      return setStatus('Invalid line number (1-{0})', textLines.length);
     }
     const offset = textLines.slice(0, line - 1).reduce((sum, l) => sum + l.length + 1, 0);
     select(offset, offset);
-    setStatus(`Line ${line}`);
+    setStatus('Line {0}', line);
   };
 
   const toggleSidePanel = () => setSidePanelOpen((v) => !v);
@@ -317,7 +332,8 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!initialized) return;
-      const key = e.key.toLowerCase();
+      // on a Cyrillic (or other non-Latin) layout fall back to the physical key
+      const key = /^Key[A-Z]$/.test(e.code) && !/^[a-z]$/i.test(e.key) ? e.code.slice(3).toLowerCase() : e.key.toLowerCase();
       let action: (() => void) | undefined;
       const tool = e.target === editor() ? toolShortcut(e) : undefined;
       if (tool) action = () => applyTool(tool);
@@ -354,7 +370,7 @@ export default function App() {
   if (!initialized) {
     return (
       <div className="gedit-app" style={{ alignItems: 'center', justifyContent: 'center' }}>
-        <div className="gedit-status-item">{status}</div>
+        <div className="gedit-status-item">{t(status[0], ...status[1])}</div>
       </div>
     );
   }
@@ -433,7 +449,7 @@ export default function App() {
       </div>
       {bottomPanelOpen && <BottomPanel />}
       <StatusBar
-        status={status}
+        status={t(status[0], ...status[1])}
         tabCount={workspace.tabs.length}
         wordCount={wordCount}
         lineCount={lines}
@@ -452,6 +468,10 @@ export default function App() {
         onReplaceAll={replaceAll}
       />
       <PreferencesDialog
+        language={prefs.language}
+        onLanguageChange={(v) => setPref('language', v)}
+        theme={prefs.theme}
+        onThemeChange={(v) => setPref('theme', v)}
         open={preferencesOpen}
         onClose={() => setPreferencesOpen(false)}
         fontSize={prefs.fontSize}

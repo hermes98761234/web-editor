@@ -4,6 +4,8 @@
  * Renders textarea with line numbers gutter.
  */
 
+import { t } from '../i18n';
+
 interface EditorProps {
   content: string;
   onChange: (content: string) => void;
@@ -59,10 +61,10 @@ export function Editor(props: EditorProps) {
           const gutter = e.currentTarget.previousElementSibling;
           if (gutter) gutter.scrollTop = e.currentTarget.scrollTop;
         }}
-        aria-label="Document text"
+        aria-label={t('Document text')}
         spellCheck={false}
         readOnly={props.encrypted}
-        placeholder={props.encrypted ? 'Tab is encrypted. Decrypt to edit.' : ''}
+        placeholder={props.encrypted ? t('Tab is encrypted. Decrypt to edit.') : ''}
         style={{ ...font, tabSize: props.tabWidth }}
       />
     </div>

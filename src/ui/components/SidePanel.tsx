@@ -3,6 +3,8 @@
  * Gedit-style side panel listing the open tabs
  */
 
+import { t } from '../i18n';
+
 interface SidePanelProps {
   tabs: ReadonlyArray<{ id: string; name: string; encrypted: boolean }>;
   activeIndex: number;
@@ -12,7 +14,7 @@ interface SidePanelProps {
 export function SidePanel(props: SidePanelProps) {
   return (
     <aside className="gedit-side-panel">
-      <div className="gedit-side-panel-header">Open Tabs</div>
+      <div className="gedit-side-panel-header">{t('Open Tabs')}</div>
       <div className="gedit-side-panel-content">
         {props.tabs.map((tab, i) => (
           <button
@@ -20,7 +22,7 @@ export function SidePanel(props: SidePanelProps) {
             className={`gedit-file-item ${i === props.activeIndex ? 'active' : ''}`}
             onClick={() => props.onSwitch(i)}
           >
-            <span className="gedit-file-name">{tab.encrypted ? '[locked] ' : ''}{tab.name}</span>
+            <span className="gedit-file-name">{tab.encrypted ? t('[locked] ') : ''}{tab.name}</span>
           </button>
         ))}
       </div>

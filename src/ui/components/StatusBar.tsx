@@ -3,6 +3,8 @@
  * Gedit-style status bar with line/column, encoding, mode, etc.
  */
 
+import { t } from '../i18n';
+
 interface StatusBarProps {
   status: string;
   tabCount: number;
@@ -17,24 +19,24 @@ export function StatusBar(props: StatusBarProps) {
     <div className="gedit-status-bar">
       <div className="gedit-status-item">{props.status}</div>
       <div className="gedit-status-separator" />
-      <div className="gedit-status-item">{props.wordCount} words</div>
+      <div className="gedit-status-item">{t('{0} words', props.wordCount)}</div>
       <div className="gedit-status-separator" />
-      <div className="gedit-status-item">{props.lineCount} lines</div>
+      <div className="gedit-status-item">{t('{0} lines', props.lineCount)}</div>
       <div className="gedit-status-separator" />
       <div className="gedit-status-item">
-        {props.tabCount} tab{props.tabCount !== 1 ? 's' : ''}
+        {props.tabCount === 1 ? t('1 tab') : t('{0} tabs', props.tabCount)}
       </div>
       <div className="gedit-status-separator" />
       <div className="gedit-status-item">
-        {props.encrypted ? <span className="gedit-status-mode">Enc</span> : <span className="gedit-status-mode">Plain</span>}
+        {props.encrypted ? <span className="gedit-status-mode">{t('Enc')}</span> : <span className="gedit-status-mode">{t('Plain')}</span>}
       </div>
       <div className="gedit-status-separator" />
       <div className="gedit-status-item">
-        Autosaved
+        {t('Autosaved')}
       </div>
       <div className="gedit-status-separator" />
       <div className="gedit-status-item">
-        {props.wrapText ? 'Wrap: On' : 'Wrap: Off'}
+        {props.wrapText ? t('Wrap: On') : t('Wrap: Off')}
       </div>
     </div>
   );

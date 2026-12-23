@@ -3,14 +3,16 @@
  * Gedit-style bottom panel (toggleable)
  */
 
+import { t } from '../i18n';
+
 export function BottomPanel() {
   return (
     <div className="gedit-bottom-panel">
       <div className="gedit-bottom-panel-header">
-        <span style={{ color: '#757575' }}>Console</span>
+        <span>{t('Console')}</span>
       </div>
       <div className="gedit-bottom-panel-content">
-        Welcome to gedit-web. Open a file or start typing to begin.
+        {t('Welcome to gedit-web. Open a file or start typing to begin.')}
       </div>
     </div>
   );

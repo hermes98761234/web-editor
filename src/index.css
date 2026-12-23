@@ -2,28 +2,36 @@
 
 /* Custom Gedit theme variables */
 :root {
-  --color-gedit-bg: #f5f5f5;
-  --color-gedit-surface: #ffffff;
-  --color-gedit-border: #dcdcdc;
-  --color-gedit-hover: #e8e8e8;
-  --color-gedit-active: #d6d6d6;
-  --color-gedit-ink: #3c3c3c;
-  --color-gedit-ink-muted: #757575;
-  --color-gedit-accent: #069;
-  --color-gedit-accent-hover: #056;
-  --color-editor-bg: #ffffff;
-  --color-editor-gutter: #f0f0f0;
-  --color-editor-line-number: #a0a0a0;
-  --color-editor-current-line: #ffffcc;
-  --color-editor-selection: #b3d4fc;
-  --color-editor-bracket-match: #ffff00;
-  --color-sidebar-bg: #f0f0f0;
-  --color-sidebar-hover: #e0e0e0;
-  --color-sidebar-active: #d0d0d0;
-  --color-status-bg: #e8e8e8;
-  --color-toolbar-bg: #f0f0f0;
-  --color-menubar-bg: #f0f0f0;
+  color-scheme: light dark; /* "auto": follow the system */
+  --color-gedit-bg: light-dark(#f5f5f5, #242424);
+  --color-gedit-surface: light-dark(#ffffff, #2e2e2e);
+  --color-gedit-border: light-dark(#dcdcdc, #444444);
+  --color-gedit-hover: light-dark(#e8e8e8, #3a3a3a);
+  --color-gedit-active: light-dark(#d6d6d6, #474747);
+  --color-gedit-ink: light-dark(#3c3c3c, #e0e0e0);
+  --color-gedit-ink-muted: light-dark(#757575, #a0a0a0);
+  --color-gedit-accent: light-dark(#069, #5bb8e8);
+  --color-gedit-accent-hover: light-dark(#056, #7cc8ef);
+  --color-gedit-on-accent: light-dark(#ffffff, #10222e);
+  --color-editor-bg: light-dark(#ffffff, #1e1e1e);
+  --color-editor-gutter: light-dark(#f0f0f0, #262626);
+  --color-editor-line-number: light-dark(#a0a0a0, #6e6e6e);
+  --color-editor-current-line: light-dark(#ffffcc, #33331f);
+  --color-editor-selection: light-dark(#b3d4fc, #264f78);
+  --color-editor-bracket-match: light-dark(#ffff00, #5a5a00);
+  --color-sidebar-bg: light-dark(#f0f0f0, #262626);
+  --color-sidebar-hover: light-dark(#e0e0e0, #333333);
+  --color-sidebar-active: light-dark(#d0d0d0, #404040);
+  --color-status-bg: light-dark(#e8e8e8, #2a2a2a);
+  --color-toolbar-bg: light-dark(#f0f0f0, #2a2a2a);
+  --color-menubar-bg: light-dark(#f0f0f0, #2a2a2a);
+  --color-danger: light-dark(#d00000, #ff6369);
+  --color-scrollbar: light-dark(#b8b8b8, #555555);
+  --color-scrollbar-hover: light-dark(#a0a0a0, #6a6a6a);
 }
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 html, body, #root {
   height: 100%;
@@ -129,7 +137,7 @@ body {
 
 .gedit-menu-item:hover {
   background: var(--color-gedit-accent);
-  color: white;
+  color: var(--color-gedit-on-accent);
 }
 
 .gedit-menu-item .gedit-shortcut {
@@ -139,7 +147,7 @@ body {
 }
 
 .gedit-menu-item:hover .gedit-shortcut {
-  color: rgba(255,255,255,0.8);
+  color: var(--color-gedit-on-accent);
 }
 
 .gedit-submenu {
@@ -349,8 +357,8 @@ body {
 }
 
 .gedit-tab-close:hover {
-  background: #ff0000;
-  color: white;
+  background: var(--color-danger);
+  color: var(--color-gedit-on-accent);
 }
 
 .gedit-tab-spacer {
@@ -625,7 +633,7 @@ body {
 
 .gedit-dialog-btn.primary {
   background: var(--color-gedit-accent);
-  color: white;
+  color: var(--color-gedit-on-accent);
   border-color: var(--color-gedit-accent);
 }
 
@@ -693,16 +701,6 @@ body {
   background: var(--color-gedit-hover);
 }
 
-/* Syntax highlighting */
-.gedit-syntax-keyword { color: #0000ff; font-weight: bold; }
-.gedit-syntax-string { color: #a31515; }
-.gedit-syntax-comment { color: #008000; font-style: italic; }
-.gedit-syntax-function { color: #795e26; }
-.gedit-syntax-variable { color: #001080; }
-.gedit-syntax-tag { color: #800000; }
-.gedit-syntax-attr { color: #ff0000; }
-.gedit-syntax-value { color: #0000ff; }
-
 /* Scrollbar */
 ::-webkit-scrollbar {
   width: 12px;
@@ -714,12 +712,12 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #b8b8b8;
+  background: var(--color-scrollbar);
   border-radius: 6px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #a0a0a0;
+  background: var(--color-scrollbar-hover);
 }
 
 /* Focus styles */

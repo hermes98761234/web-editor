@@ -3,6 +3,8 @@
  * Gedit-style menu bar: File, Edit, View, Search, Tools, Documents, Help
  */
 
+import { t } from '../i18n';
+
 import { useState } from 'react';
 import type { TextToolName } from '../../domain/services/TextTools';
 
@@ -66,79 +68,79 @@ export function Menubar(props: MenubarProps) {
   });
 
   const menus: Array<[string, Item[]]> = [
-    ['File', [
-      ['New', props.onNewDocument, 'Alt+N'],
-      ['Open', props.onOpenFile, 'Ctrl+O'],
-      ['Save', props.onSave, 'Ctrl+S'],
-      ['Save As…', props.onSaveAs, 'Ctrl+Shift+S'],
+    [t('File'), [
+      [t('New'), props.onNewDocument, 'Alt+N'],
+      [t('Open'), props.onOpenFile, 'Ctrl+O'],
+      [t('Save'), props.onSave, 'Ctrl+S'],
+      [t('Save As…'), props.onSaveAs, 'Ctrl+Shift+S'],
       null,
-      ['Export Workspace', props.onExport, 'Ctrl+E'],
-      ['Import Workspace', props.onImport, 'Ctrl+I'],
+      [t('Export Workspace'), props.onExport, 'Ctrl+E'],
+      [t('Import Workspace'), props.onImport, 'Ctrl+I'],
     ]],
-    ['Edit', [
-      ['Undo', props.onUndo, 'Ctrl+Z'],
-      ['Redo', props.onRedo, 'Ctrl+Y'],
+    [t('Edit'), [
+      [t('Undo'), props.onUndo, 'Ctrl+Z'],
+      [t('Redo'), props.onRedo, 'Ctrl+Y'],
       null,
-      ['Cut', props.onCut, 'Ctrl+X'],
-      ['Copy', props.onCopy, 'Ctrl+C'],
-      ['Paste', props.onPaste, 'Ctrl+V'],
-      ['Select All', props.onSelectAll, 'Ctrl+A'],
+      [t('Cut'), props.onCut, 'Ctrl+X'],
+      [t('Copy'), props.onCopy, 'Ctrl+C'],
+      [t('Paste'), props.onPaste, 'Ctrl+V'],
+      [t('Select All'), props.onSelectAll, 'Ctrl+A'],
       null,
-      ['Line', [
-        tool('Indent', 'indent', 'Ctrl+]'),
-        tool('Unindent', 'outdent', 'Ctrl+['),
-        tool('Swap Line Up', 'swapLineUp', 'Ctrl+Shift+↑'),
-        tool('Swap Line Down', 'swapLineDown', 'Ctrl+Shift+↓'),
-        tool('Duplicate Line', 'duplicate', 'Ctrl+Shift+D'),
-        tool('Delete Line', 'deleteLine', 'Ctrl+Shift+K'),
-        tool('Join Lines', 'joinLines', 'Ctrl+J'),
+      [t('Line'), [
+        tool(t('Indent'), 'indent', 'Ctrl+]'),
+        tool(t('Unindent'), 'outdent', 'Ctrl+['),
+        tool(t('Swap Line Up'), 'swapLineUp', 'Ctrl+Shift+↑'),
+        tool(t('Swap Line Down'), 'swapLineDown', 'Ctrl+Shift+↓'),
+        tool(t('Duplicate Line'), 'duplicate', 'Ctrl+Shift+D'),
+        tool(t('Delete Line'), 'deleteLine', 'Ctrl+Shift+K'),
+        tool(t('Join Lines'), 'joinLines', 'Ctrl+J'),
       ]],
-      ['Comment', [tool('Toggle Comment', 'toggleComment', 'Ctrl+/')]],
-      ['Text', [
-        tool('Insert Line Before', 'insertLineBefore', 'Ctrl+Shift+Enter'),
-        tool('Insert Line After', 'insertLineAfter', 'Ctrl+Enter'),
-        tool('Delete to Line Start', 'deleteToLineStart'),
-        tool('Delete to Line End', 'deleteToLineEnd'),
-        tool('Transpose', 'transpose'),
+      [t('Comment'), [tool(t('Toggle Comment'), 'toggleComment', 'Ctrl+/')]],
+      [t('Text'), [
+        tool(t('Insert Line Before'), 'insertLineBefore', 'Ctrl+Shift+Enter'),
+        tool(t('Insert Line After'), 'insertLineAfter', 'Ctrl+Enter'),
+        tool(t('Delete to Line Start'), 'deleteToLineStart'),
+        tool(t('Delete to Line End'), 'deleteToLineEnd'),
+        tool(t('Transpose'), 'transpose'),
       ]],
-      ['Convert Case', [
-        tool('Title Case', 'titleCase'),
-        tool('UPPER CASE', 'upperCase'),
-        tool('lower case', 'lowerCase'),
-        tool('sWAP cASE', 'swapCase'),
+      [t('Convert Case'), [
+        tool(t('Title Case'), 'titleCase'),
+        tool(t('UPPER CASE'), 'upperCase'),
+        tool(t('lower case'), 'lowerCase'),
+        tool(t('sWAP cASE'), 'swapCase'),
       ]],
-      ['Wrap', [tool('Wrap Lines at 80', 'wrapAt80')]],
+      [t('Wrap'), [tool(t('Wrap Lines at 80'), 'wrapAt80')]],
       null,
-      ['Sort Lines', [
-        tool('Sort Lines', 'sortLines'),
-        tool('Sort Lines (Case Sensitive)', 'sortLinesCaseSensitive'),
+      [t('Sort Lines'), [
+        tool(t('Sort Lines'), 'sortLines'),
+        tool(t('Sort Lines (Case Sensitive)'), 'sortLinesCaseSensitive'),
       ]],
-      ['Permute Lines', [
-        tool('Reverse', 'reverseLines'),
-        tool('Unique', 'uniqueLines'),
-        tool('Shuffle', 'shuffleLines'),
+      [t('Permute Lines'), [
+        tool(t('Reverse'), 'reverseLines'),
+        tool(t('Unique'), 'uniqueLines'),
+        tool(t('Shuffle'), 'shuffleLines'),
       ]],
     ]],
-    ['View', [
-      ['Side Panel', props.onToggleSidePanel, 'F9'],
-      ['Bottom Panel', props.onToggleBottomPanel, 'F10'],
+    [t('View'), [
+      [t('Side Panel'), props.onToggleSidePanel, 'F9'],
+      [t('Bottom Panel'), props.onToggleBottomPanel, 'F10'],
       null,
-      ['Wrap Text', props.onToggleWrap],
-      ['Line Numbers', props.onToggleLineNumbers],
+      [t('Wrap Text'), props.onToggleWrap],
+      [t('Line Numbers'), props.onToggleLineNumbers],
     ]],
-    ['Search', [
-      ['Find…', props.onFind, 'Ctrl+F'],
-      ['Find and Replace…', props.onFind, 'Ctrl+H'],
-      ['Go to Line', props.onGoToLine, 'Ctrl+G'],
+    [t('Search'), [
+      [t('Find…'), props.onFind, 'Ctrl+F'],
+      [t('Find and Replace…'), props.onFind, 'Ctrl+H'],
+      [t('Go to Line'), props.onGoToLine, 'Ctrl+G'],
     ]],
-    ['Tools', [
-      ['Encrypt Tab', props.onEncrypt],
-      ['Decrypt Tab', props.onDecrypt],
+    [t('Tools'), [
+      [t('Encrypt Tab'), props.onEncrypt],
+      [t('Decrypt Tab'), props.onDecrypt],
       null,
-      ['Preferences…', props.onPreferences, 'Ctrl+P'],
+      [t('Preferences…'), props.onPreferences, 'Ctrl+P'],
     ]],
-    ['Documents', [['Close Tab', props.onCloseTab, 'Alt+W']]],
-    ['Help', [['About gedit-web', props.onAbout]]],
+    [t('Documents'), [[t('Close Tab'), props.onCloseTab, 'Alt+W']]],
+    [t('Help'), [[t('About gedit-web'), props.onAbout]]],
   ];
 
   return (
