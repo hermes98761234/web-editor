@@ -12,7 +12,7 @@ import type { ExportService } from '../domain/services/ExportService';
 import type { ImportService } from '../domain/services/ImportService';
 import { EncryptedContent } from '../domain/value-objects/EncryptedContent';
 import { ShareLink } from '../domain/value-objects/ShareLink';
-import { Workspace } from '../domain/value-objects/Workspace';
+import { Workspace, type TabData } from '../domain/value-objects/Workspace';
 
 export class EditorApplicationService {
   private repository: TabRepository;
@@ -45,6 +45,13 @@ export class EditorApplicationService {
 
   watchSaveStatus(listener: () => void): void {
     this.onSaveStatusChange = listener;
+  }
+
+  /** Replace all tabs, keeping the given one active if it still exists. */
+  replaceTabs(tabs: ReadonlyArray<TabData>, activeId: string): void {
+    this.tabs = tabs.length ? tabs.map((d) => this.factory.fromData(d)) : [this.factory.createUntitled()];
+    this.activeIndex = Math.max(0, this.tabs.findIndex((t) => t.id === activeId));
+    this.persist();
   }
 
   /** Initialize the service by loading persisted tabs. */

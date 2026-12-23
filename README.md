@@ -56,3 +56,7 @@ MIT
 **Tools → AI Assistant** edits text, tabs and settings from a written request. It uses Chrome's built-in
 [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) (Gemini Nano): free and on-device.
 Needs desktop Chrome 148+ with 22 GB free disk and either more than 4 GB VRAM or 16 GB RAM.
+
+The chat keeps its history, can compact it, streams replies, asks before editing (configurable),
+and can undo a reply's changes. Commands: `/fix`, `/summarize`, `/translate [code]`, `/compact`, `/clear`.
+Translation uses Chrome's built-in Translator API.

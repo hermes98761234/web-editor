@@ -17,9 +17,10 @@ import { StatusBar } from './components/StatusBar';
 import { FindReplaceDialog } from './components/FindReplaceDialog';
 import { PreferencesDialog } from './components/PreferencesDialog';
 import { AboutDialog } from './components/AboutDialog';
-import { runAssistant, SYSTEM_PROMPT, TEXT_LIMIT, type Call } from '../application/assistant';
-import { createSession } from '../infrastructure/ChromeLanguageModel';
-import { AssistantPanel, type Message } from './components/AssistantPanel';
+import { TEXT_LIMIT, type Call } from '../application/assistant';
+import { translate } from '../infrastructure/ChromeLanguageModel';
+import { useAssistant } from './useAssistant';
+import { AssistantPanel } from './components/AssistantPanel';
 import { matchPosition } from './matchPosition';
 import { setLanguage, t, type Language } from './i18n';
 import type { Theme } from './components/PreferencesDialog';
@@ -29,6 +30,10 @@ import { WebCryptoExportService } from '../infrastructure/WebCryptoExportService
 import { WebCryptoImportService } from '../infrastructure/WebCryptoImportService';
 import { TextTools, type TextToolName } from '../domain/services/TextTools';
 import { TabFactory } from '../domain/factories/TabFactory';
+
+/** The model may name a language instead of giving its code. */
+const languageCode = (name: string) =>
+  ({ ukrainian: 'uk', english: 'en', german: 'de', spanish: 'es', french: 'fr', polish: 'pl', japanese: 'ja', chinese: 'zh' } as Record<string, string>)[name.toLowerCase()] ?? name.toLowerCase();
 
 type Prefs = {
   language: Language;
@@ -89,9 +94,6 @@ export default function App() {
   setLanguage(prefs.language);
 
   const [assistantOpen, setAssistantOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [busy, setBusy] = useState('');
-  const abort = useRef<AbortController>(null);
   // Bumped after every service mutation so App re-reads tab state
   const [, setRevision] = useState(0);
   const refresh = () => setRevision((r) => r + 1);
@@ -308,6 +310,7 @@ export default function App() {
     // a typo here would make the text unrecoverable
     if (prompt(t('Repeat the password')) !== pwd) return setStatus('Passwords do not match');
     histories.current.delete(app.getActiveTab().id); // history holds plaintext
+    assistant.clear(); // so may the AI chat
     await app.encryptActiveTab(pwd);
     refresh();
     setStatus('Tab encrypted');
@@ -337,7 +340,7 @@ export default function App() {
   };
 
   /** Run one action requested by the model. Throwing reports the reason back to it. */
-  const runCall = async ({ name, args }: Call): Promise<string> => {
+  const runCall = async ({ name, args }: Call, translateTo: string, signal: AbortSignal): Promise<string> => {
     const text = (key: string) => {
       if (typeof args[key] !== 'string') throw new Error(`"${key}" must be a string`);
       return args[key] as string;
@@ -364,6 +367,20 @@ export default function App() {
         change(text('text'));
         break;
       case 'replace_selection': editable(); insert(text('text')); break;
+      case 'translate': {
+        editable();
+        const el = editor();
+        const [start, end] = [el?.selectionStart ?? 0, el?.selectionEnd ?? 0];
+        const source = content();
+        const tabId = app.getActiveTab().id;
+        const part = start === end ? source : source.slice(start, end);
+        const to = typeof args.to === 'string' && args.to ? languageCode(args.to) : translateTo;
+        const translated = await translate(part, to, signal);
+        if (app.getActiveTab().id !== tabId || content() !== source) throw new Error('the text changed while translating');
+        if (args.append === true) change(`${source.replace(/\n$/, '')}\n${translated}`);
+        else change(start === end ? translated : source.slice(0, start) + translated + source.slice(end));
+        break;
+      }
       case 'append_text':
         editable();
         change(content() && !content().endsWith('\n') ? `${content()}\n${text('text')}` : content() + text('text'));
@@ -424,60 +441,18 @@ export default function App() {
     return 'done';
   };
 
-  const askAssistant = async (request: string) => {
-    const say = (from: 'user' | 'ai', message: string) => setMessages((m) => [...m, { from, text: message }]);
-    // each request gets a fresh session, so remind it what was just said and done
-    const history = messages.slice(-8).map((m) => m.from === 'tool'
-      ? `You ran ${m.name} ${JSON.stringify(m.args).slice(0, 300)}${m.failed ? ' (failed)' : ''}`
-      : `${m.from === 'user' ? 'User' : 'You said'}: ${m.text.slice(0, 300)}`).join('\n').slice(-2000);
-    say('user', request);
-    setBusy(t('Thinking…'));
-    const controller = new AbortController();
-    abort.current = controller;
-    try {
-      // ponytail: memory is a short text recap; keep one session if that proves too little
-      const session = await createSession(SYSTEM_PROMPT, controller.signal, (p) => setBusy(t('Downloading the model… {0}%', p)));
-      if (!session) {
-        say('ai', t('This browser has no built-in AI. It needs Chrome 148 or newer on a computer that can run Gemini Nano.'));
-        return;
-      }
-      try {
-        setBusy(t('Thinking…')); // the download progress also reports 100% for a ready model
-        const tab = app.getActiveTab();
-        const sent = tab.content;
-        const el = editor();
-        const selection = el && !tab.encrypted ? el.value.slice(el.selectionStart, el.selectionEnd) : '';
-        const tabList = app.getWorkspace().tabs.map((x, i) => `${i + 1}. ${x.name}${x.id === tab.id ? ' (active)' : ''}`).join('\n');
-        const state = tab.encrypted
-          ? 'The active tab is encrypted.'
-          : `Active tab: ${sent.length} characters.${selection ? `\nSelected: <document>${selection.slice(0, TEXT_LIMIT)}</document>` : ' Nothing is selected.'}`;
-        let checked = false;
-        let calls = 0;
-        const recap = history ? `Earlier in this conversation:\n${history}\n\n` : '';
-        const reply = await runAssistant(session, `${recap}Tabs:\n${tabList}\n${state}\nRequest: ${request}`, (call) => {
-          // the answer takes seconds; do not edit something the user has since changed
-          if (!checked && (app.getActiveTab().id !== tab.id || app.getActiveTab().content !== sent)) {
-            controller.abort();
-            say('ai', t('The text changed while I was working, so nothing was applied.'));
-            controller.signal.throwIfAborted();
-          }
-          checked = true;
-          return runCall(call);
-        }, controller.signal, (call, result, failed) => {
-          calls++;
-          setMessages((m) => [...m, { from: 'tool', ...call, result, failed }]);
-        });
-        say('ai', reply || t('Done'));
-        if (!calls) say('ai', t('(No editor actions were run.)'));
-      } finally {
-        session.destroy();
-      }
-    } catch (e) {
-      if (!controller.signal.aborted) say('ai', t('The assistant failed: {0}', (e as Error).message));
-    } finally {
-      setBusy('');
-    }
-  };
+  const assistant = useAssistant({
+    app,
+    runCall,
+    selection: () => {
+      const el = editor();
+      return el ? el.value.slice(el.selectionStart, el.selectionEnd) : '';
+    },
+    restored: () => {
+      histories.current.clear();
+      refresh();
+    },
+  });
 
   const toggleSidePanel = () => setSidePanelOpen((v) => !v);
   const toggleBottomPanel = () => setBottomPanelOpen((v) => !v);
@@ -607,10 +582,9 @@ export default function App() {
           />
         </div>
         {assistantOpen && <AssistantPanel
-          messages={messages}
-          busy={busy}
-          onSend={askAssistant}
-          onStop={() => abort.current?.abort()}
+          assistant={assistant}
+          onCopy={(text) => { navigator.clipboard.writeText(text).catch(() => setStatus('Clipboard is not available')); }}
+          onInsert={insert}
           onClose={() => setAssistantOpen(false)}
         />}
       </div>

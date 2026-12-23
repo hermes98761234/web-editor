@@ -290,12 +290,8 @@ body {
   flex: 1;
 }
 
-.gedit-side-panel-header .gedit-tab-close {
-  float: right;
-}
-
 .gedit-assistant {
-  width: 300px;
+  width: 340px;
   display: flex;
   flex-direction: column;
   background: var(--color-sidebar-bg);
@@ -348,6 +344,113 @@ body {
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.gedit-assistant-header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--color-gedit-border);
+}
+
+.gedit-assistant-header strong {
+  flex: 1;
+}
+
+.gedit-link-btn {
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  border-radius: 2px;
+  color: var(--color-gedit-accent);
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gedit-link-btn:hover {
+  background: var(--color-gedit-hover);
+}
+
+.gedit-link-btn:disabled {
+  color: var(--color-gedit-ink-muted);
+  cursor: default;
+}
+
+.gedit-link-btn:focus-visible,
+.gedit-assistant-settings :focus-visible {
+  outline: 2px solid var(--color-gedit-accent);
+}
+
+.gedit-assistant-meter {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px;
+  font-size: 11px;
+  color: var(--color-gedit-ink-muted);
+}
+
+.gedit-assistant-meter meter {
+  flex: 1;
+}
+
+.gedit-assistant-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  max-height: 55%;
+  overflow-y: auto;
+  border-bottom: 1px solid var(--color-gedit-border);
+}
+
+.gedit-assistant-settings label:not(.gedit-checkbox) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.gedit-assistant-settings textarea,
+.gedit-assistant-settings select,
+.gedit-assistant-settings input[type="number"] {
+  border: 1px solid var(--color-gedit-border);
+  border-radius: 2px;
+  background: var(--color-gedit-surface);
+  color: var(--color-gedit-ink);
+  font: inherit;
+  padding: 3px 5px;
+}
+
+.gedit-reply {
+  margin-bottom: 8px;
+}
+
+.gedit-reply ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.gedit-code pre {
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  background: var(--color-editor-bg);
+  border: 1px solid var(--color-gedit-border);
+}
+
+.gedit-assistant-log p.note {
+  color: var(--color-gedit-ink-muted);
+}
+
+.gedit-assistant-commands {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 6px;
+  border-top: 1px solid var(--color-gedit-border);
 }
 
 .gedit-assistant-form {

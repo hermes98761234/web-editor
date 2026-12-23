@@ -36,12 +36,24 @@ export const uk: Record<string, string> = {
   'done': 'виконано', 'failed': 'помилка', 'Arguments': 'Аргументи', 'Result': 'Результат',
   '(No editor actions were run.)': '(Жодної дії в редакторі не виконано.)',
   'Thinking…': 'Думаю…', 'Downloading the model… {0}%': 'Завантаження моделі… {0}%',
-  'Ask for a change, for example: "sort these lines and remove duplicates". Runs on your computer with Chrome built-in AI. Answers can be wrong; Ctrl+Z undoes edits.':
-    'Попросіть про зміну, наприклад: «sort these lines and remove duplicates». Працює на вашому комп’ютері на вбудованому ШІ Chrome. Найкраще розуміє англійську. Може помилятися; Ctrl+Z скасовує зміни.',
+  'Ask for a change, for example: "sort these lines and remove duplicates". Type / for commands. Runs on your computer with Chrome built-in AI. Answers can be wrong.':
+    'Попросіть про зміну, наприклад: «sort these lines and remove duplicates». Введіть / для команд. Працює на вашому комп’ютері на вбудованому ШІ Chrome. Найкраще розуміє англійську. Може помилятися.',
   'This browser has no built-in AI. It needs Chrome 148 or newer on a computer that can run Gemini Nano.':
     'У цьому браузері немає вбудованого ШІ. Потрібен Chrome 148 або новіший на комп’ютері, здатному запустити Gemini Nano.',
-  'The text changed while I was working, so nothing was applied.': 'Текст змінився, поки я працював, тому нічого не застосовано.',
+  'The text changed while I was working, so nothing more was applied.': 'Текст змінився, поки я працював, тому далі нічого не застосовано.',
   'The assistant failed: {0}': 'Помічник не впорався: {0}',
+  'Compacting the conversation…': 'Стискаю розмову…', 'Changes from that reply were undone.': 'Зміни з тієї відповіді скасовано.',
+  'New chat': 'Новий чат', 'Compact': 'Стиснути', 'Settings': 'Налаштування', 'Memory used: {0}%': 'Зайнято памʼяті: {0}%',
+  'Earlier messages, summarized': 'Попередні повідомлення (підсумок)', 'Insert into tab': 'Вставити у вкладку',
+  'Copy code': 'Копіювати код', 'Insert code': 'Вставити код', 'Undo changes': 'Скасувати зміни', 'Retry': 'Повторити',
+  'Edit last message': 'Змінити останнє повідомлення', 'Allow this action?': 'Дозволити дію?', 'Apply': 'Застосувати', 'Skip': 'Пропустити',
+  'Unknown command: {0}': 'Невідома команда: {0}', 'fix spelling and grammar': 'виправити правопис і граматику',
+  'summarize the text': 'стислий зміст тексту', 'translate (add a language code, e.g. /translate de)': 'перекласти (додайте код мови, напр. /translate de)',
+  'shorten the chat memory': 'стиснути памʼять чату', 'start a new chat': 'почати новий чат',
+  'Your instructions': 'Ваші інструкції', 'Before editing': 'Перед зміною', 'Ask me': 'Запитувати мене', 'Apply right away': 'Застосовувати одразу',
+  'Show actions': 'Показувати дії', 'Compact automatically': 'Стискати автоматично',
+  'Compact when memory is this full (%)': 'Стискати, коли памʼять заповнена на (%)', 'Max steps per request': 'Максимум кроків на запит',
+  'Translate into': 'Перекладати на',
   // toolbar, panels, editor
   'Find': 'Знайти', 'New Document': 'Новий документ', 'Close {0}': 'Закрити {0}',
   'Open Tabs': 'Відкриті вкладки', '[locked] ': '[зашифровано] ', 'Console': 'Консоль',
