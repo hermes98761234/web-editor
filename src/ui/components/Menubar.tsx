@@ -28,182 +28,86 @@ interface MenubarProps {
   onToggleBottomPanel: () => void;
   onToggleWrap: () => void;
   onToggleLineNumbers: () => void;
-  onQuit: () => void;
+  onCloseTab: () => void;
 }
+
+type Item = [label: string, action: () => void, shortcut?: string] | null; // null = separator
 
 export function Menubar(props: MenubarProps) {
   const [openMenu, setOpenMenu] = useState<string | null>(null);
-
-  const toggleMenu = (name: string) => {
-    setOpenMenu(openMenu === name ? null : name);
-  };
-
   const closeAll = () => setOpenMenu(null);
+
+  const menus: Array<[string, Item[]]> = [
+    ['File', [
+      ['New', props.onNewDocument, 'Alt+N'],
+      ['Open', props.onOpenFile, 'Ctrl+O'],
+      ['Save', props.onSave, 'Ctrl+S'],
+      ['Save As…', props.onSaveAs, 'Ctrl+Shift+S'],
+      null,
+      ['Export Workspace', props.onExport, 'Ctrl+E'],
+      ['Import Workspace', props.onImport, 'Ctrl+I'],
+    ]],
+    ['Edit', [
+      ['Undo', props.onUndo, 'Ctrl+Z'],
+      ['Redo', props.onRedo, 'Ctrl+Y'],
+      null,
+      ['Cut', props.onCut, 'Ctrl+X'],
+      ['Copy', props.onCopy, 'Ctrl+C'],
+      ['Paste', props.onPaste, 'Ctrl+V'],
+      ['Select All', props.onSelectAll, 'Ctrl+A'],
+    ]],
+    ['View', [
+      ['Side Panel', props.onToggleSidePanel, 'F9'],
+      ['Bottom Panel', props.onToggleBottomPanel, 'F10'],
+      null,
+      ['Wrap Text', props.onToggleWrap],
+      ['Line Numbers', props.onToggleLineNumbers],
+    ]],
+    ['Search', [
+      ['Find…', props.onFind, 'Ctrl+F'],
+      ['Find and Replace…', props.onFind, 'Ctrl+H'],
+      ['Go to Line', props.onGoToLine, 'Ctrl+G'],
+    ]],
+    ['Tools', [
+      ['Encrypt Tab', props.onEncrypt],
+      ['Decrypt Tab', props.onDecrypt],
+      null,
+      ['Preferences…', props.onPreferences, 'Ctrl+P'],
+    ]],
+    ['Documents', [['Close Tab', props.onCloseTab, 'Alt+W']]],
+    ['Help', [['About gedit-web', props.onAbout]]],
+  ];
 
   return (
     <>
       <nav className="gedit-menubar" role="menubar">
-        <button
-          className="gedit-menu-title"
-          aria-expanded={openMenu === 'file'}
-          onClick={() => toggleMenu('file')}
-          onMouseEnter={() => setOpenMenu('file')}
-        >
-          File
-        </button>
-        <div className={`gedit-dropdown ${openMenu === 'file' ? 'gedit-dropdown-open' : ''}`} role="menu">
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onNewDocument(); closeAll(); }}>
-            New<span className="gedit-shortcut">Ctrl+N</span>
-          </button>
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onOpenFile(); closeAll(); }}>
-            Open<span className="gedit-shortcut">Ctrl+O</span>
-          </button>
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onSave(); closeAll(); }}>
-            Save<span className="gedit-shortcut">Ctrl+S</span>
-          </button>
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onSaveAs(); closeAll(); }}>
-            Save As…<span className="gedit-shortcut">Ctrl+Shift+S</span>
-          </button>
-          <div className="gedit-menu-separator" />
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onExport(); closeAll(); }}>
-            Export Workspace<span className="gedit-shortcut">Ctrl+E</span>
-          </button>
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onImport(); closeAll(); }}>
-            Import Workspace<span className="gedit-shortcut">Ctrl+I</span>
-          </button>
-          <div className="gedit-menu-separator" />
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onQuit(); closeAll(); }}>
-            Quit<span className="gedit-shortcut">Ctrl+Q</span>
-          </button>
-        </div>
-
-        <button
-          className="gedit-menu-title"
-          aria-expanded={openMenu === 'edit'}
-          onClick={() => toggleMenu('edit')}
-          onMouseEnter={() => setOpenMenu('edit')}
-        >
-          Edit
-        </button>
-        <div className={`gedit-dropdown ${openMenu === 'edit' ? 'gedit-dropdown-open' : ''}`} role="menu">
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onUndo(); closeAll(); }}>
-            Undo<span className="gedit-shortcut">Ctrl+Z</span>
-          </button>
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onRedo(); closeAll(); }}>
-            Redo<span className="gedit-shortcut">Ctrl+Y</span>
-          </button>
-          <div className="gedit-menu-separator" />
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onCut(); closeAll(); }}>
-            Cut<span className="gedit-shortcut">Ctrl+X</span>
-          </button>
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onCopy(); closeAll(); }}>
-            Copy<span className="gedit-shortcut">Ctrl+C</span>
-          </button>
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onPaste(); closeAll(); }}>
-            Paste<span className="gedit-shortcut">Ctrl+V</span>
-          </button>
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onSelectAll(); closeAll(); }}>
-            Select All<span className="gedit-shortcut">Ctrl+A</span>
-          </button>
-        </div>
-
-        <button
-          className="gedit-menu-title"
-          aria-expanded={openMenu === 'view'}
-          onClick={() => toggleMenu('view')}
-          onMouseEnter={() => setOpenMenu('view')}
-        >
-          View
-        </button>
-        <div className={`gedit-dropdown ${openMenu === 'view' ? 'gedit-dropdown-open' : ''}`} role="menu">
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onToggleSidePanel(); closeAll(); }}>
-            Side Panel<span className="gedit-shortcut">F9</span>
-          </button>
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onToggleBottomPanel(); closeAll(); }}>
-            Bottom Panel<span className="gedit-shortcut">F10</span>
-          </button>
-          <div className="gedit-menu-separator" />
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onToggleWrap(); closeAll(); }}>
-            Wrap Text<span className="gedit-shortcut">Ctrl+W</span>
-          </button>
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onToggleLineNumbers(); closeAll(); }}>
-            Line Numbers<span className="gedit-shortcut">Ctrl+L</span>
-          </button>
-        </div>
-
-        <button
-          className="gedit-menu-title"
-          aria-expanded={openMenu === 'search'}
-          onClick={() => toggleMenu('search')}
-          onMouseEnter={() => setOpenMenu('search')}
-        >
-          Search
-        </button>
-        <div className={`gedit-dropdown ${openMenu === 'search' ? 'gedit-dropdown-open' : ''}`} role="menu">
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onFind(); closeAll(); }}>
-            Find…<span className="gedit-shortcut">Ctrl+F</span>
-          </button>
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { closeAll(); }}>
-            Find and Replace…<span className="gedit-shortcut">Ctrl+H</span>
-          </button>
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onGoToLine(); closeAll(); }}>
-            Go to Line<span className="gedit-shortcut">Ctrl+G</span>
-          </button>
-        </div>
-
-        <button
-          className="gedit-menu-title"
-          aria-expanded={openMenu === 'tools'}
-          onClick={() => toggleMenu('tools')}
-          onMouseEnter={() => setOpenMenu('tools')}
-        >
-          Tools
-        </button>
-        <div className={`gedit-dropdown ${openMenu === 'tools' ? 'gedit-dropdown-open' : ''}`} role="menu">
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onEncrypt(); closeAll(); }}>
-            Encrypt Tab
-          </button>
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onDecrypt(); closeAll(); }}>
-            Decrypt Tab
-          </button>
-          <div className="gedit-menu-separator" />
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onPreferences(); closeAll(); }}>
-            Preferences…<span className="gedit-shortcut">Ctrl+P</span>
-          </button>
-        </div>
-
-        <button
-          className="gedit-menu-title"
-          aria-expanded={openMenu === 'docs'}
-          onClick={() => toggleMenu('docs')}
-          onMouseEnter={() => setOpenMenu('docs')}
-        >
-          Documents
-        </button>
-        <div className={`gedit-dropdown ${openMenu === 'docs' ? 'gedit-dropdown-open' : ''}`} role="menu">
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { closeAll(); }}>
-            Close Tab<span className="gedit-shortcut">Ctrl+W</span>
-          </button>
-        </div>
-
-        <button
-          className="gedit-menu-title"
-          aria-expanded={openMenu === 'help'}
-          onClick={() => toggleMenu('help')}
-          onMouseEnter={() => setOpenMenu('help')}
-        >
-          Help
-        </button>
-        <div className={`gedit-dropdown ${openMenu === 'help' ? 'gedit-dropdown-open' : ''}`} role="menu">
-          <button className="gedit-menu-item" role="menuitem" onClick={() => { props.onAbout(); closeAll(); }}>
-            About gedit-web
-          </button>
-        </div>
+        {menus.map(([title, items]) => (
+          <div key={title} className="gedit-menu">
+            <button
+              className="gedit-menu-title"
+              aria-expanded={openMenu === title}
+              onClick={() => setOpenMenu(openMenu === title ? null : title)}
+              onMouseEnter={() => openMenu && setOpenMenu(title)}
+            >
+              {title}
+            </button>
+            <div className={`gedit-dropdown ${openMenu === title ? 'gedit-dropdown-open' : ''}`} role="menu">
+              {items.map((item, i) => item ? (
+                <button
+                  key={item[0]}
+                  className="gedit-menu-item"
+                  role="menuitem"
+                  onClick={() => { closeAll(); item[1](); }}
+                >
+                  {item[0]}<span className="gedit-shortcut">{item[2]}</span>
+                </button>
+              ) : <div key={i} className="gedit-menu-separator" />)}
+            </div>
+          </div>
+        ))}
       </nav>
 
-      {openMenu !== null && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 40 }} onClick={closeAll} />
-      )}
+      {openMenu !== null && <div className="gedit-menu-backdrop" onClick={closeAll} />}
     </>
   );
 }

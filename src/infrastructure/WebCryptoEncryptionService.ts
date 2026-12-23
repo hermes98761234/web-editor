@@ -43,7 +43,7 @@ export class WebCryptoEncryptionService implements EncryptionService {
     combined.set(salt, 0);
     combined.set(iv, salt.length);
     combined.set(new Uint8Array(cipher), salt.length + iv.length);
-    const encoded = btoa(String.fromCharCode(...combined));
+    const encoded = btoa(Array.from(combined, (b) => String.fromCharCode(b)).join(''));
     return new EncryptedContent(
       encoded,
       btoa(String.fromCharCode(...salt)),

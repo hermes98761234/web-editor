@@ -81,18 +81,8 @@ npx tsc -p tsconfig.app.json --noEmit
 
 ## Deployment
 
-GitHub Pages serves from the `main` branch root. Built assets (`index.html`, `assets/`, `.nojekyll`) are committed to the repo so Pages can serve them directly without the Actions build pipeline.
-
-To deploy after changes:
-
-```bash
-npm run build
-cp dist/index.html dist/assets/ . -r
-touch .nojekyll
-git add -A
-git commit -m "message"
-git push origin main
-```
+Push to `main`. `.github/workflows/deploy.yml` builds and publishes `dist/` to GitHub Pages
+(Pages source: GitHub Actions). Do not commit build output; the root `index.html` is the Vite source entry.
 
 Live site: https://hermes98761234.github.io/web-editor/
 

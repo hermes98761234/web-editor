@@ -12,7 +12,6 @@ export function BottomPanel() {
       <div className="gedit-bottom-panel-content">
         Welcome to gedit-web. Open a file or start typing to begin.
       </div>
-      <div className="gedit-bottom-panel-toggle">─</div>
     </div>
   );
 }

@@ -44,7 +44,7 @@ export class EditorApplicationService {
       this.tabs = [this.factory.createUntitled()];
       this.activeIndex = 0;
     } else {
-      this.activeIndex = Math.min(this.activeIndex, this.tabs.length - 1);
+      this.activeIndex = Math.min(await this.repository.loadActiveIndex(), this.tabs.length - 1);
     }
   }
 
@@ -77,6 +77,7 @@ export class EditorApplicationService {
       return false;
     }
     this.activeIndex = index;
+    this.persist();
     return true;
   }
 
@@ -96,8 +97,8 @@ export class EditorApplicationService {
       this.activeIndex = 0;
     } else {
       this.tabs.splice(index, 1);
-      if (this.activeIndex >= this.tabs.length) {
-        this.activeIndex = this.tabs.length - 1;
+      if (index < this.activeIndex || this.activeIndex >= this.tabs.length) {
+        this.activeIndex = Math.max(0, this.activeIndex - 1);
       }
     }
     this.persist();
@@ -105,6 +106,7 @@ export class EditorApplicationService {
 
   /** Update the active tab's content. */
   setActiveContent(content: string): void {
+    if (this.tabs[this.activeIndex].encrypted) return; // never overwrite ciphertext
     this.tabs[this.activeIndex].setContent(content);
     this.persist();
   }
@@ -118,6 +120,7 @@ export class EditorApplicationService {
   /** Encrypt the active tab with a password. */
   async encryptActiveTab(password: string): Promise<void> {
     const tab = this.tabs[this.activeIndex];
+    if (tab.encrypted) return; // double encryption would be unrecoverable from the UI
     const encrypted = await this.encryption.encrypt(tab.content, password);
     tab.encrypt(encrypted);
     this.persist();
@@ -185,6 +188,6 @@ export class EditorApplicationService {
 
   /** Persist the current state to the repository. */
   private persist(): void {
-    void this.repository.saveAll(this.tabs);
+    void this.repository.saveAll(this.tabs, this.activeIndex);
   }
 }

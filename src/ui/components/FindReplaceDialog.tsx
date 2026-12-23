@@ -19,7 +19,7 @@ export function FindReplaceDialog(props: FindReplaceDialogProps) {
   if (!props.open) return null;
 
   return (
-    <div className="gedit-dialog-overlay" onClick={props.onClose}>
+    <div className="gedit-dialog-overlay find" onClick={props.onClose}>
       <div className="gedit-dialog" onClick={(e) => e.stopPropagation()}>
         <h2>Find and Replace</h2>
         <div className="gedit-dialog-field">

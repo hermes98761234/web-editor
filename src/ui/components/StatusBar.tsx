@@ -5,14 +5,11 @@
 
 interface StatusBarProps {
   status: string;
-  activeIndex: number;
   tabCount: number;
   wordCount: number;
   lineCount: number;
   encrypted: boolean;
-  modified: boolean;
   wrapText: boolean;
-  lineNumbers: boolean;
 }
 
 export function StatusBar(props: StatusBarProps) {
@@ -33,7 +30,7 @@ export function StatusBar(props: StatusBarProps) {
       </div>
       <div className="gedit-status-separator" />
       <div className="gedit-status-item">
-        {props.modified ? '● Modified' : 'Saved'}
+        Autosaved
       </div>
       <div className="gedit-status-separator" />
       <div className="gedit-status-item">

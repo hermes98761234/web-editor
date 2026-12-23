@@ -18,7 +18,6 @@ interface PreferencesDialogProps {
   onAutoIndentChange: (indent: boolean) => void;
   fontFamily: string;
   onFontFamilyChange: (family: string) => void;
-  onSave: () => void;
 }
 
 export function PreferencesDialog(props: PreferencesDialogProps) {
@@ -59,35 +58,32 @@ export function PreferencesDialog(props: PreferencesDialogProps) {
             <option value="'Lucida Console'">Lucida Console</option>
           </select>
         </div>
-        <div className="gedit-checkbox">
+        <label className="gedit-checkbox">
           <input
             type="checkbox"
             checked={props.wrapText}
             onChange={() => props.onWrapTextChange(!props.wrapText)}
           />
           Wrap text
-        </div>
-        <div className="gedit-checkbox">
+        </label>
+        <label className="gedit-checkbox">
           <input
             type="checkbox"
             checked={props.lineNumbers}
             onChange={() => props.onLineNumbersChange(!props.lineNumbers)}
           />
           Show line numbers
-        </div>
-        <div className="gedit-checkbox">
+        </label>
+        <label className="gedit-checkbox">
           <input
             type="checkbox"
             checked={props.autoIndent}
             onChange={() => props.onAutoIndentChange(!props.autoIndent)}
           />
           Auto indent
-        </div>
+        </label>
         <div className="gedit-dialog-actions">
-          <button className="gedit-dialog-btn" onClick={props.onClose}>
-            Cancel
-          </button>
-          <button className="gedit-dialog-btn primary" onClick={props.onSave}>
+          <button className="gedit-dialog-btn primary" onClick={props.onClose}>
             Close
           </button>
         </div>

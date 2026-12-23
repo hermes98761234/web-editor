@@ -24,11 +24,11 @@ export function TabsBar(props: TabsBarProps) {
       {props.tabs.map((tab, i) => (
         <div
           key={tab.id}
-          className={`gedit-tab ${i === props.activeIndex ? 'active' : ''} ${tab.content.trim().length > 0 ? 'modified' : ''}`}
+          className={`gedit-tab ${i === props.activeIndex ? 'active' : ''}`}
           onClick={() => props.onSwitch(i)}
           title={tab.name}
         >
-          {tab.encrypted ? '🔒 ' : ''}{tab.name}
+          {tab.encrypted ? '[locked] ' : ''}{tab.name}
           <button
             className="gedit-tab-close"
             onClick={(e) => handleTabClose(e, i)}

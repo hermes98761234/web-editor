@@ -12,7 +12,10 @@ export interface TabRepository {
   loadAll(): Promise<Tab[]>;
 
   /** Persist all tabs. Replaces any existing data. */
-  saveAll(tabs: ReadonlyArray<Tab>): Promise<void>;
+  saveAll(tabs: ReadonlyArray<Tab>, activeIndex: number): Promise<void>;
+
+  /** Index of the tab that was active at the last save. */
+  loadActiveIndex(): Promise<number>;
 
   /** Persist a single tab (upsert by id). */
   save(tab: Tab): Promise<void>;

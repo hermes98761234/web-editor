@@ -19,7 +19,7 @@ export class WebCryptoImportService implements ImportService {
       const data = input.slice(comma + 1);
       const isBase64 = meta.includes(';base64');
       let decoded = isBase64 ? atob(data) : decodeURIComponent(data);
-      if (meta.includes('charset=utf-8') || !isBase64) {
+      if (isBase64) {
         decoded = decodeURIComponent(escape(decoded));
       }
       const parsed = JSON.parse(decoded);

@@ -30,10 +30,18 @@ export class LocalStorageTabRepository implements TabRepository {
     }
   }
 
-  async saveAll(tabs: ReadonlyArray<Tab>): Promise<void> {
+  async loadActiveIndex(): Promise<number> {
+    try {
+      return Math.max(0, Number(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}').activeIndex) || 0);
+    } catch {
+      return 0;
+    }
+  }
+
+  async saveAll(tabs: ReadonlyArray<Tab>, activeIndex: number): Promise<void> {
     const payload = {
       tabs: tabs.map((t) => t.toData()),
-      activeIndex: 0,
+      activeIndex,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   }

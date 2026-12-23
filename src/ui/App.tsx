@@ -5,7 +5,7 @@
  * ALL hooks are called before any conditional return (Rules of Hooks).
  */
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { EditorApplicationService } from '../application/EditorApplicationService';
 import { Menubar } from './components/Menubar';
 import { Toolbar } from './components/Toolbar';
@@ -23,6 +23,26 @@ import { WebCryptoExportService } from '../infrastructure/WebCryptoExportService
 import { WebCryptoImportService } from '../infrastructure/WebCryptoImportService';
 import { TabFactory } from '../domain/factories/TabFactory';
 
+type Prefs = {
+  fontSize: number;
+  tabWidth: number;
+  wrapText: boolean;
+  lineNumbers: boolean;
+  autoIndent: boolean;
+  fontFamily: string;
+};
+
+const PREFS_KEY = 'web-editor-prefs';
+
+function loadPrefs(): Prefs {
+  const defaults: Prefs = { fontSize: 13, tabWidth: 4, wrapText: false, lineNumbers: true, autoIndent: true, fontFamily: 'monospace' };
+  try {
+    return { ...defaults, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') };
+  } catch {
+    return defaults;
+  }
+}
+
 export default function App() {
   // Dependency injection
   const [app] = useState(() => {
@@ -34,7 +54,6 @@ export default function App() {
     return new EditorApplicationService(repository, encryption, exportService, importService, factory);
   });
 
-  // All useState hooks
   const [initialized, setInitialized] = useState(false);
   const [status, setStatus] = useState('Initializing…');
   const [sidePanelOpen, setSidePanelOpen] = useState(true);
@@ -44,24 +63,17 @@ export default function App() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [findText, setFindText] = useState('');
   const [replaceText, setReplaceText] = useState('');
-  const [prefFontSize, setPrefFontSize] = useState(13);
-  const [prefTabWidth, setPrefTabWidth] = useState(4);
-  const [prefWrapText, setPrefWrapText] = useState(false);
-  const [prefLineNumbers, setPrefLineNumbers] = useState(true);
-  const [prefAutoIndent, setPrefAutoIndent] = useState(true);
-  const [prefFontFamily, setPrefFontFamily] = useState('monospace');
+  const [prefs, setPrefs] = useState<Prefs>(loadPrefs);
+  const setPref = <K extends keyof Prefs>(key: K, value: Prefs[K]) =>
+    setPrefs((prev) => ({ ...prev, [key]: value }));
 
-  const [undoStack, setUndoStack] = useState<string[]>(['']);
-  const [undoIndex, setUndoIndex] = useState(0);
+  // Bumped after every service mutation so App re-reads tab state
+  const [, setRevision] = useState(0);
+  const refresh = () => setRevision((r) => r + 1);
 
-  // Revision counter that increments whenever tabs change,
-  // forcing App to re-render and pick up new tab state from the service
-  const [tabRevision, setTabRevision] = useState(0);
-  // tabRevision is intentionally unread — its purpose is to force re-render
-  // whenever tabs change so App picks up new tab state from the service
-  void tabRevision;
+  // Undo history per tab id (session only)
+  const histories = useRef(new Map<string, { stack: string[]; index: number }>());
 
-  // All useEffect hooks (before any conditional return)
   useEffect(() => {
     app.initialize().then(() => {
       setInitialized(true);
@@ -70,392 +82,334 @@ export default function App() {
       setInitialized(true);
       setStatus('Init failed');
     });
-  }, []);
+  }, [app]);
 
   useEffect(() => {
-    if (!initialized) return;
-    const content = app.getActiveTab().content;
-    setUndoStack([content]);
-    setUndoIndex(0);
-  }, [app, initialized]);
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  }, [prefs]);
 
-  // Compute derived values with fallback for uninitialized state
-  // (done before early return so hooks below have stable dependencies)
-  const activeTab = initialized ? app.getActiveTab() : { content: '', encrypted: false, name: 'Untitled', id: '' };
-  const workspace = initialized ? app.getWorkspace() : { tabs: [], activeIndex: 0 };
-  const wordCount = activeTab.content.trim().split(/\s+/).filter(Boolean).length;
-  const lines = activeTab.content.split('\n').length;
+  const editor = () => document.getElementById('gedit-editor') as HTMLTextAreaElement | null;
 
-  // All useCallback hooks (before any conditional return)
-  const handleContentChange = useCallback((content: string) => {
+  /** Every edit of the active tab goes through here so it can be undone. */
+  const change = (content: string) => {
+    const tab = app.getActiveTab();
+    if (tab.encrypted) return;
+    const h = histories.current.get(tab.id) ?? { stack: [tab.content], index: 0 };
+    h.stack = [...h.stack.slice(0, h.index + 1), content].slice(-500);
+    h.index = h.stack.length - 1;
+    histories.current.set(tab.id, h);
     app.setActiveContent(content);
-    setUndoStack((prev) => {
-      const next = prev.slice(0, undoIndex + 1);
-      next.push(content);
-      return next;
-    });
-    setUndoIndex((prev) => prev + 1);
-  }, [app, undoIndex]);
+    refresh();
+  };
 
-  const handleSwitchTab = useCallback((index: number) => {
+  const step = (delta: -1 | 1) => {
+    const h = histories.current.get(app.getActiveTab().id);
+    const content = h?.stack[h.index + delta];
+    if (!h || content === undefined || app.getActiveTab().encrypted) return;
+    h.index += delta;
+    app.setActiveContent(content);
+    refresh();
+    setStatus(delta < 0 ? 'Undo' : 'Redo');
+  };
+
+  /** Focus the editor, select a range and scroll it into view. */
+  const select = (start: number, end: number) => {
+    const el = editor();
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(start, end);
+    const line = el.value.slice(0, start).split('\n').length - 1;
+    el.scrollTop = Math.max(0, line * parseFloat(getComputedStyle(el).lineHeight) - el.clientHeight / 2);
+  };
+
+  /** Replace the current selection, keeping the caret after the inserted text. */
+  const insert = (text: string) => {
+    const el = editor();
+    if (!el || el.readOnly) return;
+    const { selectionStart: start, selectionEnd: end, value } = el;
+    change(value.slice(0, start) + text + value.slice(end));
+    requestAnimationFrame(() => select(start + text.length, start + text.length));
+  };
+
+  const switchTab = (index: number) => {
     app.switchTab(index);
-    setTabRevision((prev) => prev + 1);
-  }, [app]);
+    refresh();
+  };
 
-  const handleCloseTab = useCallback((index: number) => {
+  const closeTab = (index: number) => {
+    const tab = app.getWorkspace().tabs[index];
+    if (tab.content && !confirm(`Close "${tab.name}"? Its text is removed from this browser.`)) return;
     app.closeTab(index);
-    setTabRevision((prev) => prev + 1);
-  }, [app]);
+    histories.current.delete(tab.id);
+    refresh();
+  };
 
-  const handleNewTab = useCallback(() => {
+  const newTab = () => {
     app.newTab();
-    setTabRevision((prev) => prev + 1);
-  }, [app]);
+    refresh();
+  };
 
-  const handleNewDocument = useCallback(() => {
-    app.newTab();
-    setTabRevision((prev) => prev + 1);
-  }, [app]);
-
-  const handleOpenFile = useCallback(() => {
+  const openFile = () => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.txt,.md,.js,.ts,.html,.css,.py,.json,.xml,.sh,.c,.cpp,.h,.java,.rb,.go,.rs';
-    input.onchange = (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const content = ev.target?.result as string;
-          app.openFile(file.name, content);
-          setTabRevision((prev) => prev + 1);
-        };
-        reader.readAsText(file);
-      }
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      app.openFile(file.name, await file.text());
+      refresh();
+      setStatus(`Opened ${file.name}`);
     };
     input.click();
-  }, [app]);
+  };
 
-  const handleSave = useCallback(() => {
+  const save = () => {
     app.saveActiveFile();
-    setStatus('File saved');
-  }, [app]);
+    setStatus('File downloaded');
+  };
 
-  const handleSaveAs = useCallback(() => {
-    const name = prompt('Save as:');
-    if (name) {
-      app.saveActiveFileAs(name);
-      setStatus(`Saved as ${name}`);
+  const saveAs = () => {
+    const name = prompt('Save as:', app.getActiveTab().name)?.trim();
+    if (!name) return;
+    app.saveActiveFileAs(name);
+    refresh();
+    setStatus(`Saved as ${name}`);
+  };
+
+  const exportWorkspace = async () => {
+    const { uri } = app.exportWorkspace();
+    try {
+      await navigator.clipboard.writeText(uri);
+      setStatus('Workspace link copied to clipboard');
+    } catch {
+      prompt('Copy the workspace link:', uri);
     }
-  }, [app]);
+  };
 
-  const handleExport = useCallback(() => {
-    const link = app.exportWorkspace();
-    navigator.clipboard.writeText(link.uri);
-    setStatus('Workspace link copied to clipboard');
-  }, [app]);
+  const importWorkspace = () => {
+    const uri = prompt('Enter share link (data: URI). This replaces all open tabs.');
+    if (!uri) return;
+    const ok = app.importWorkspace(uri);
+    if (ok) histories.current.clear();
+    refresh();
+    setStatus(ok ? 'Workspace imported' : 'Invalid share link');
+  };
 
-  const handleImport = useCallback(() => {
-    const uri = prompt('Enter share link (data: URI):');
-    if (uri) {
-      const ok = app.importWorkspace(uri);
-      setStatus(ok ? 'Workspace imported' : 'Invalid share link');
+  const findNext = (search: string) => {
+    const el = editor();
+    if (!el || !search) return;
+    const text = el.value.toLowerCase();
+    const needle = search.toLowerCase();
+    let pos = text.indexOf(needle, el.selectionEnd);
+    if (pos === -1) pos = text.indexOf(needle);
+    if (pos === -1) setStatus(`No match found for "${search}"`);
+    else select(pos, pos + search.length);
+  };
+
+  const replace = (search: string, replacement: string) => {
+    const el = editor();
+    if (!el || !search) return;
+    const selected = el.value.slice(el.selectionStart, el.selectionEnd);
+    if (selected.toLowerCase() === search.toLowerCase()) insert(replacement);
+    else findNext(search);
+  };
+
+  const replaceAll = (search: string, replacement: string) => {
+    if (!search) return;
+    const content = app.getActiveTab().content;
+    const regex = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    const count = content.match(regex)?.length ?? 0;
+    // function replacement: "$&" etc. in the replacement text stay literal
+    if (count) change(content.replace(regex, () => replacement));
+    setStatus(`Replaced ${count} occurrence(s) of "${search}"`);
+  };
+
+  const copy = async () => {
+    const el = editor();
+    if (!el || el.selectionStart === el.selectionEnd) return false;
+    try {
+      await navigator.clipboard.writeText(el.value.slice(el.selectionStart, el.selectionEnd));
+      return true;
+    } catch {
+      setStatus('Clipboard is not available');
+      return false;
     }
-  }, [app]);
+  };
 
-  const handleFind = useCallback(() => {
-    setFindReplaceOpen(true);
-  }, []);
+  const cut = async () => {
+    if (await copy()) insert('');
+  };
 
-  const handleFindNext = useCallback((searchText: string) => {
-    const el = document.getElementById('gedit-editor') as HTMLTextAreaElement;
-    if (!el || !searchText) return;
-    el.focus();
-    const text = el.value;
-    const lowerText = text.toLowerCase();
-    const lowerSearch = searchText.toLowerCase();
-    const startPos = el.selectionEnd;
-    let pos = lowerText.indexOf(lowerSearch, startPos);
-    if (pos === -1) {
-      pos = lowerText.indexOf(lowerSearch);
+  const paste = async () => {
+    try {
+      insert(await navigator.clipboard.readText());
+    } catch {
+      setStatus('Clipboard access denied. Use Ctrl+V.');
     }
-    if (pos !== -1) {
-      el.setSelectionRange(pos, pos + searchText.length);
-      el.scrollTop = el.scrollHeight * (pos / text.length);
-    } else {
-      setStatus(`No match found for "${searchText}"`);
-    }
-  }, []);
+  };
 
-  const handleReplace = useCallback((searchText: string, replaceText: string) => {
-    const el = document.getElementById('gedit-editor') as HTMLTextAreaElement;
-    if (!el || !searchText) return;
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
-    const selected = el.value.slice(start, end);
-    if (selected === searchText) {
-      const newValue = el.value.slice(0, start) + replaceText + el.value.slice(end);
-      el.value = newValue;
-      el.selectionStart = start;
-      el.selectionEnd = start + replaceText.length;
-      app.setActiveContent(newValue);
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-      setUndoStack((prev) => {
-        const next = prev.slice(0, undoIndex + 1);
-        next.push(newValue);
-        return next;
-      });
-      setUndoIndex((prev) => prev + 1);
-    } else {
-      handleFindNext(searchText);
-    }
-  }, [app, handleFindNext]);
+  const selectAll = () => {
+    editor()?.focus();
+    editor()?.select();
+  };
 
-  const handleReplaceAll = useCallback((searchText: string, replaceText: string) => {
-    if (!searchText) return;
-    const el = document.getElementById('gedit-editor') as HTMLTextAreaElement;
-    if (!el) return;
-    const regex = new RegExp(searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
-    const newValue = el.value.replace(regex, replaceText);
-    if (newValue !== el.value) {
-      el.value = newValue;
-      app.setActiveContent(newValue);
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-      setUndoStack((prev) => {
-        const next = prev.slice(0, undoIndex + 1);
-        next.push(newValue);
-        return next;
-      });
-      setUndoIndex((prev) => prev + 1);
-      setStatus(`Replaced all occurrences of "${searchText}"`);
-    }
-  }, [app, undoIndex]);
-
-  const handleUndo = useCallback(() => {
-    if (undoIndex > 0) {
-      const newIndex = undoIndex - 1;
-      const content = undoStack[newIndex];
-      app.setActiveContent(content);
-      setUndoIndex(newIndex);
-      const el = document.getElementById('gedit-editor');
-      (el as HTMLTextAreaElement)?.focus();
-      setStatus('Undo');
-    }
-  }, [app, undoStack, undoIndex]);
-
-  const handleRedo = useCallback(() => {
-    if (undoIndex < undoStack.length - 1) {
-      const newIndex = undoIndex + 1;
-      const content = undoStack[newIndex];
-      app.setActiveContent(content);
-      setUndoIndex(newIndex);
-      const el = document.getElementById('gedit-editor');
-      (el as HTMLTextAreaElement)?.focus();
-      setStatus('Redo');
-    }
-  }, [app, undoStack, undoIndex]);
-
-  const handleCut = useCallback(() => {
-    const el = document.getElementById('gedit-editor') as HTMLTextAreaElement;
-    if (!el) return;
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
-    if (start === end) return;
-    const selected = el.value.slice(start, end);
-    navigator.clipboard.writeText(selected);
-    const newValue = el.value.slice(0, start) + el.value.slice(end);
-    el.value = newValue;
-    el.selectionStart = start;
-    el.selectionEnd = start;
-    app.setActiveContent(newValue);
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    setUndoStack((prev) => {
-      const next = prev.slice(0, undoIndex + 1);
-      next.push(newValue);
-      return next;
-    });
-    setUndoIndex((prev) => prev + 1);
-  }, [app, undoIndex]);
-
-  const handleCopy = useCallback(() => {
-    const el = document.getElementById('gedit-editor') as HTMLTextAreaElement;
-    if (!el) return;
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
-    if (start === end) return;
-    navigator.clipboard.writeText(el.value.slice(start, end));
-  }, []);
-
-  const handlePaste = useCallback(async () => {
-    const el = document.getElementById('gedit-editor') as HTMLTextAreaElement;
-    if (!el) return;
-    const text = await navigator.clipboard.readText();
-    const start = el.selectionStart;
-    const end = el.selectionEnd;
-    const newValue = el.value.slice(0, start) + text + el.value.slice(end);
-    el.value = newValue;
-    el.selectionStart = start + text.length;
-    el.selectionEnd = start + text.length;
-    app.setActiveContent(newValue);
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    setUndoStack((prev) => {
-      const next = prev.slice(0, undoIndex + 1);
-      next.push(newValue);
-      return next;
-    });
-    setUndoIndex((prev) => prev + 1);
-  }, [app, undoIndex]);
-
-  const handleSelectAll = useCallback(() => {
-    const el = document.getElementById('gedit-editor') as HTMLTextAreaElement;
-    el?.focus();
-    el?.select();
-  }, []);
-
-  const handleEncrypt = useCallback(async () => {
+  const encrypt = async () => {
+    if (app.getActiveTab().encrypted) return setStatus('Tab is already encrypted');
     const pwd = prompt('Enter password to encrypt this tab');
     if (!pwd) return;
+    // a typo here would make the text unrecoverable
+    if (prompt('Repeat the password') !== pwd) return setStatus('Passwords do not match');
+    histories.current.delete(app.getActiveTab().id); // history holds plaintext
     await app.encryptActiveTab(pwd);
+    refresh();
     setStatus('Tab encrypted');
-  }, [app]);
+  };
 
-  const handleDecrypt = useCallback(async () => {
-    if (!activeTab.encrypted) {
-      setStatus('Tab is not encrypted');
-      return;
-    }
+  const decrypt = async () => {
+    if (!app.getActiveTab().encrypted) return setStatus('Tab is not encrypted');
     const pwd = prompt('Enter password to decrypt this tab');
     if (!pwd) return;
     const ok = await app.decryptActiveTab(pwd);
+    refresh();
     setStatus(ok ? 'Tab decrypted' : 'Decryption failed');
-  }, [app, activeTab.encrypted]);
+  };
 
-  const handleGoToLine = useCallback(() => {
-    const line = prompt('Go to line:');
-    if (!line) return;
-    const lineNum = parseInt(line, 10);
-    if (isNaN(lineNum) || lineNum < 1 || lineNum > lines) {
-      setStatus(`Invalid line number (1-${lines})`);
-      return;
+  const goToLine = () => {
+    const input = prompt('Go to line:');
+    if (!input) return;
+    const textLines = app.getActiveTab().content.split('\n');
+    const line = Number(input);
+    if (!Number.isInteger(line) || line < 1 || line > textLines.length) {
+      return setStatus(`Invalid line number (1-${textLines.length})`);
     }
-    const el = document.getElementById('gedit-editor') as HTMLTextAreaElement;
-    if (!el) return;
-    const textLines = activeTab.content.split('\n');
-    let offset = 0;
-    for (let i = 0; i < lineNum - 1; i++) {
-      offset += textLines[i].length + 1;
-    }
-    el.focus();
-    el.setSelectionRange(offset, offset);
-    setStatus(`Line ${lineNum}`);
-  }, [activeTab.content, lines]);
+    const offset = textLines.slice(0, line - 1).reduce((sum, l) => sum + l.length + 1, 0);
+    select(offset, offset);
+    setStatus(`Line ${line}`);
+  };
 
-  const handleToggleWrap = useCallback(() => {
-    setPrefWrapText((prev) => !prev);
-  }, []);
+  const toggleSidePanel = () => setSidePanelOpen((v) => !v);
+  const toggleBottomPanel = () => setBottomPanelOpen((v) => !v);
 
-  const handleToggleLineNumbers = useCallback(() => {
-    setPrefLineNumbers((prev) => !prev);
-  }, []);
+  // Re-subscribed each render so the handler never sees stale state
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!initialized) return;
+      const key = e.key.toLowerCase();
+      let action: (() => void) | undefined;
+      if (e.key === 'Escape') {
+        action = () => { setFindReplaceOpen(false); setPreferencesOpen(false); setAboutOpen(false); };
+      } else if (e.key === 'F9') action = toggleSidePanel;
+      else if (e.key === 'F10') action = toggleBottomPanel;
+      else if (e.altKey && !e.ctrlKey) {
+        // Ctrl+N and Ctrl+W are reserved by browsers, hence Alt
+        if (e.code === 'KeyN') action = newTab;
+        if (e.code === 'KeyW') action = () => closeTab(app.getActiveIndex());
+      } else if (e.ctrlKey || e.metaKey) {
+        const typingElsewhere = e.target instanceof HTMLInputElement;
+        if (key === 'o') action = openFile;
+        else if (key === 's') action = e.shiftKey ? saveAs : save;
+        else if (key === 'e') action = exportWorkspace;
+        else if (key === 'i') action = importWorkspace;
+        else if (key === 'f' || key === 'h') action = () => setFindReplaceOpen(true);
+        else if (key === 'g') action = goToLine;
+        else if (key === 'p') action = () => setPreferencesOpen(true);
+        else if (key === 'z' && !typingElsewhere) action = () => step(e.shiftKey ? 1 : -1);
+        else if (key === 'y' && !typingElsewhere) action = () => step(1);
+      }
+      if (!action) return;
+      e.preventDefault();
+      action();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
-  const handleToggleSidePanel = useCallback(() => {
-    setSidePanelOpen((prev) => !prev);
-  }, []);
-
-  const handleToggleBottomPanel = useCallback(() => {
-    setBottomPanelOpen((prev) => !prev);
-  }, []);
-
-  const handleSavePreferences = useCallback(() => {
-    setPreferencesOpen(false);
-    setStatus('Preferences saved');
-  }, []);
-
-  // Early return for uninitialized state (ALL hooks above are called every render)
   if (!initialized) {
     return (
-      <div className="gedit-app" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+      <div className="gedit-app" style={{ alignItems: 'center', justifyContent: 'center' }}>
         <div className="gedit-status-item">{status}</div>
       </div>
     );
   }
 
+  const activeTab = app.getActiveTab();
+  const workspace = app.getWorkspace();
+  const wordCount = activeTab.encrypted ? 0 : activeTab.content.trim().split(/\s+/).filter(Boolean).length;
+  const lines = activeTab.content.split('\n').length;
+
   return (
     <div className="gedit-app">
       <Menubar
-        onNewDocument={handleNewDocument}
-        onOpenFile={handleOpenFile}
-        onSave={handleSave}
-        onSaveAs={handleSaveAs}
-        onExport={handleExport}
-        onImport={handleImport}
-        onUndo={handleUndo}
-        onRedo={handleRedo}
-        onCut={handleCut}
-        onCopy={handleCopy}
-        onPaste={handlePaste}
-        onSelectAll={handleSelectAll}
-        onFind={handleFind}
-        onGoToLine={handleGoToLine}
-        onEncrypt={handleEncrypt}
-        onDecrypt={handleDecrypt}
+        onNewDocument={newTab}
+        onOpenFile={openFile}
+        onSave={save}
+        onSaveAs={saveAs}
+        onExport={exportWorkspace}
+        onImport={importWorkspace}
+        onUndo={() => step(-1)}
+        onRedo={() => step(1)}
+        onCut={cut}
+        onCopy={copy}
+        onPaste={paste}
+        onSelectAll={selectAll}
+        onFind={() => setFindReplaceOpen(true)}
+        onGoToLine={goToLine}
+        onEncrypt={encrypt}
+        onDecrypt={decrypt}
         onPreferences={() => setPreferencesOpen(true)}
         onAbout={() => setAboutOpen(true)}
-        onToggleSidePanel={handleToggleSidePanel}
-        onToggleBottomPanel={handleToggleBottomPanel}
-        onToggleWrap={handleToggleWrap}
-        onToggleLineNumbers={handleToggleLineNumbers}
-        onQuit={() => window.close()}
+        onToggleSidePanel={toggleSidePanel}
+        onToggleBottomPanel={toggleBottomPanel}
+        onToggleWrap={() => setPref('wrapText', !prefs.wrapText)}
+        onToggleLineNumbers={() => setPref('lineNumbers', !prefs.lineNumbers)}
+        onCloseTab={() => closeTab(app.getActiveIndex())}
       />
       <Toolbar
-        onNewDocument={handleNewDocument}
-        onOpenFile={handleOpenFile}
-        onSave={handleSave}
-        onUndo={handleUndo}
-        onRedo={handleRedo}
-        onCut={handleCut}
-        onCopy={handleCopy}
-        onPaste={handlePaste}
-        onFind={handleFind}
+        onNewDocument={newTab}
+        onOpenFile={openFile}
+        onSave={save}
+        onUndo={() => step(-1)}
+        onRedo={() => step(1)}
+        onCut={cut}
+        onCopy={copy}
+        onPaste={paste}
+        onFind={() => setFindReplaceOpen(true)}
       />
       <div className="gedit-main">
         {sidePanelOpen && <SidePanel
           tabs={workspace.tabs}
           activeIndex={app.getActiveIndex()}
-          onSwitch={handleSwitchTab}
-          onClose={handleCloseTab}
+          onSwitch={switchTab}
         />}
         <div className="gedit-editor-area">
           <TabsBar
             tabs={workspace.tabs}
             activeIndex={app.getActiveIndex()}
-            onSwitch={handleSwitchTab}
-            onClose={handleCloseTab}
-            onNewTab={handleNewTab}
+            onSwitch={switchTab}
+            onClose={closeTab}
+            onNewTab={newTab}
           />
           <Editor
+            key={activeTab.id}
             content={activeTab.content}
-            onChange={handleContentChange}
+            onChange={change}
             encrypted={activeTab.encrypted}
-            wrapText={prefWrapText}
-            showLineNumbers={prefLineNumbers}
-            fontSize={prefFontSize}
-            tabWidth={prefTabWidth}
-            fontFamily={prefFontFamily}
+            wrapText={prefs.wrapText}
+            showLineNumbers={prefs.lineNumbers}
+            fontSize={prefs.fontSize}
+            tabWidth={prefs.tabWidth}
+            fontFamily={prefs.fontFamily}
+            autoIndent={prefs.autoIndent}
           />
         </div>
       </div>
       {bottomPanelOpen && <BottomPanel />}
       <StatusBar
         status={status}
-        activeIndex={app.getActiveIndex()}
         tabCount={workspace.tabs.length}
         wordCount={wordCount}
         lineCount={lines}
         encrypted={activeTab.encrypted}
-        modified={activeTab.content.trim().length > 0}
-        wrapText={prefWrapText}
-        lineNumbers={prefLineNumbers}
+        wrapText={prefs.wrapText}
       />
       <FindReplaceDialog
         open={findReplaceOpen}
@@ -464,26 +418,25 @@ export default function App() {
         onFindTextChange={setFindText}
         replaceText={replaceText}
         onReplaceTextChange={setReplaceText}
-        onFindNext={(text: string) => handleFindNext(text)}
-        onReplace={(findTxt: string, replTxt: string) => handleReplace(findTxt, replTxt)}
-        onReplaceAll={(findTxt: string, replTxt: string) => handleReplaceAll(findTxt, replTxt)}
+        onFindNext={findNext}
+        onReplace={replace}
+        onReplaceAll={replaceAll}
       />
       <PreferencesDialog
         open={preferencesOpen}
         onClose={() => setPreferencesOpen(false)}
-        fontSize={prefFontSize}
-        onFontSizeChange={setPrefFontSize}
-        tabWidth={prefTabWidth}
-        onTabWidthChange={setPrefTabWidth}
-        wrapText={prefWrapText}
-        onWrapTextChange={setPrefWrapText}
-        lineNumbers={prefLineNumbers}
-        onLineNumbersChange={setPrefLineNumbers}
-        autoIndent={prefAutoIndent}
-        onAutoIndentChange={setPrefAutoIndent}
-        fontFamily={prefFontFamily}
-        onFontFamilyChange={setPrefFontFamily}
-        onSave={handleSavePreferences}
+        fontSize={prefs.fontSize}
+        onFontSizeChange={(v) => setPref('fontSize', v)}
+        tabWidth={prefs.tabWidth}
+        onTabWidthChange={(v) => setPref('tabWidth', v)}
+        wrapText={prefs.wrapText}
+        onWrapTextChange={(v) => setPref('wrapText', v)}
+        lineNumbers={prefs.lineNumbers}
+        onLineNumbersChange={(v) => setPref('lineNumbers', v)}
+        autoIndent={prefs.autoIndent}
+        onAutoIndentChange={(v) => setPref('autoIndent', v)}
+        fontFamily={prefs.fontFamily}
+        onFontFamilyChange={(v) => setPref('fontFamily', v)}
       />
       <AboutDialog
         open={aboutOpen}
