@@ -24,6 +24,10 @@ export class EditorApplicationService {
   private activeIndex = 0;
   /** True when the last save did not fit into storage. */
   saveFailed = false;
+  /** Called when saveFailed changes; saving finishes after the edit that caused it. */
+  private onSaveStatusChange: () => void = () => {};
+  /** Storage could not be read, so writing could destroy what is in it. */
+  private loadFailed = false;
 
   constructor(
     repository: TabRepository,
@@ -39,14 +43,24 @@ export class EditorApplicationService {
     this.factory = factory;
   }
 
+  watchSaveStatus(listener: () => void): void {
+    this.onSaveStatusChange = listener;
+  }
+
   /** Initialize the service by loading persisted tabs. */
   async initialize(): Promise<void> {
-    this.tabs = await this.repository.loadAll();
+    try {
+      this.tabs = await this.repository.loadAll();
+      this.activeIndex = await this.repository.loadActiveIndex();
+    } catch {
+      this.loadFailed = true;
+      this.saveFailed = true;
+    }
     if (this.tabs.length === 0) {
       this.tabs = [this.factory.createUntitled()];
       this.activeIndex = 0;
     } else {
-      this.activeIndex = Math.min(await this.repository.loadActiveIndex(), this.tabs.length - 1);
+      this.activeIndex = Math.min(this.activeIndex, this.tabs.length - 1);
     }
   }
 
@@ -190,9 +204,12 @@ export class EditorApplicationService {
 
   /** Persist the current state to the repository. */
   private persist(): void {
-    this.repository.saveAll(this.tabs, this.activeIndex).then(
-      () => { this.saveFailed = false; },
-      () => { this.saveFailed = true; },
-    );
+    if (this.loadFailed) return;
+    const report = (failed: boolean) => {
+      if (failed === this.saveFailed) return;
+      this.saveFailed = failed;
+      this.onSaveStatusChange();
+    };
+    this.repository.saveAll(this.tabs, this.activeIndex).then(() => report(false), () => report(true));
   }
 }

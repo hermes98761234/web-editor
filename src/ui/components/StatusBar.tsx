@@ -33,7 +33,7 @@ export function StatusBar(props: StatusBarProps) {
       </div>
       <div className="gedit-status-separator" />
       <div className="gedit-status-item">
-        {props.saved ? t('Autosaved') : <span className="gedit-status-error">{t('NOT SAVED: too large for browser storage')}</span>}
+        {props.saved ? t('Autosaved') : <span className="gedit-status-error">{t('NOT SAVED: browser storage is full or unavailable')}</span>}
       </div>
       <div className="gedit-status-separator" />
       <div className="gedit-status-item">

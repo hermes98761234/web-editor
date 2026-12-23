@@ -11,7 +11,7 @@ Application (EditorApplicationService — use case orchestration)
   ↓
 Domain (Tab Entity, Workspace VO, EncryptionService, ExportService, etc.)
   ↓
-Infrastructure (localStorage, Web Crypto API, data: URI)
+Infrastructure (IndexedDB, localStorage, Web Crypto API, data: URI)
 ```
 
 ### Dependency Direction
@@ -29,7 +29,7 @@ UI → Application → Domain → Infrastructure
 |-------|-----------|---------------|
 | Domain | `src/domain/` | Core business logic, entities, value objects, domain services, repository interfaces, factories |
 | Application | `src/application/` | Use case orchestration (`EditorApplicationService`) |
-| Infrastructure | `src/infrastructure/` | External concerns: localStorage, Web Crypto API, data: URI export/import |
+| Infrastructure | `src/infrastructure/` | External concerns: IndexedDB, Web Crypto API, data: URI export/import |
 | UI | `src/ui/` | React components, presentation, user input handling |
 
 ## Key Domain Patterns
@@ -44,7 +44,7 @@ UI → Application → Domain → Infrastructure
 
 - React 19 + TypeScript + Vite
 - Web Crypto API (AES-GCM + PBKDF2) for encryption
-- Browser `localStorage` for persistence
+- IndexedDB for documents, `localStorage` for UI preferences
 - `data:` URIs for share/import links
 - GitHub Pages for deployment
 

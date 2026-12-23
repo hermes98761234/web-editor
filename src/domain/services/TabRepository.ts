@@ -16,7 +16,4 @@ export interface TabRepository {
 
   /** Index of the tab that was active at the last save. */
   loadActiveIndex(): Promise<number>;
-
-  /** Persist a single tab (upsert by id). */
-  save(tab: Tab): Promise<void>;
 }

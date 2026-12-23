@@ -20,7 +20,7 @@ import { AboutDialog } from './components/AboutDialog';
 import { matchPosition } from './matchPosition';
 import { setLanguage, t, type Language } from './i18n';
 import type { Theme } from './components/PreferencesDialog';
-import { LocalStorageTabRepository } from '../infrastructure/LocalStorageTabRepository';
+import { IndexedDbTabRepository } from '../infrastructure/IndexedDbTabRepository';
 import { WebCryptoEncryptionService } from '../infrastructure/WebCryptoEncryptionService';
 import { WebCryptoExportService } from '../infrastructure/WebCryptoExportService';
 import { WebCryptoImportService } from '../infrastructure/WebCryptoImportService';
@@ -61,7 +61,7 @@ function toolShortcut(e: KeyboardEvent): TextToolName | undefined {
 export default function App() {
   // Dependency injection
   const [app] = useState(() => {
-    const repository = new LocalStorageTabRepository();
+    const repository = new IndexedDbTabRepository();
     const encryption = new WebCryptoEncryptionService();
     const exportService = new WebCryptoExportService();
     const importService = new WebCryptoImportService();
@@ -93,6 +93,7 @@ export default function App() {
   const histories = useRef(new Map<string, { stack: string[]; index: number }>());
 
   useEffect(() => {
+    app.watchSaveStatus(() => setRevision((r) => r + 1));
     app.initialize().then(() => {
       setInitialized(true);
       setStatusState(['Ready', []]);

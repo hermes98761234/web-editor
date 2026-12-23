@@ -7,7 +7,7 @@ A self-contained, multi-tab text editor that runs entirely in the browser. No lo
 ## Features
 
 - **Multi-tab editing** — open several files at once, switch between them
-- **Auto-save** — workspace is saved to browser `localStorage` automatically
+- **Auto-save** — workspace is saved to the browser (IndexedDB) automatically
 - **Share via link** — export the whole workspace as a `data:` URI; anyone with the link can import it (works offline)
 - **Import from link** — paste a `data:` URI to restore a workspace
 - **Encryption** — encrypt/decrypt the active tab with a password (Web Crypto AES-GCM + PBKDF2)
