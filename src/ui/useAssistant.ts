@@ -246,6 +246,7 @@ export function useAssistant(editor: Editor) {
         const before = app.getWorkspace();
         add(turn, 'tool', await editor.runCall(call, settings.translateTo, signal), { ...call, failed: false });
         checkpoints.current.set(turn, { before, after: app.getWorkspace() });
+        add(turn, 'ai', t('Done')); // carries the "Undo changes" button
       });
     },
     stop: () => abort.current?.abort(),
